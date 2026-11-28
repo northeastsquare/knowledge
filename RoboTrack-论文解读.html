@@ -482,14 +482,45 @@ footer{margin-top:64px;font-size:13px;color:var(--ink-3)}
 <p>RoboTracker-Warp 在每个来源上都涨了，人手视频也涨，虽然练习册里只有机械臂。RoboTracker 涨得少，主要涨在机器人视频上（DROID Franka +1.19，EVA +1.18），SO-100 和 EgoVerse 人手反而略降。在 DAVIS、Kinetics 这些通用视频上，两个模型和各自的底座持平。五个基准里 RoboTracker-Warp 有四个第一，DAVIS 上 BootsTAPNext 和 CoWTracker 略高。</p>
 
 <h3>真机应用：移液</h3>
-<p>任务：机械臂拿起电子移液枪，从一个小瓶吸液，打到另一个小瓶，再放回枪架。难点是枪尖要以毫米级对准瓶口，每次小瓶摆放都不同。做法照 RoboTAP：录一次遥操作示教并分段。测试时把相机画面和示教画面对齐，估计小瓶移动了多少，然后<b>开环</b>执行，中途不再看。所以估计必须一次就准。</p>
+<p>任务：机械臂拿起电子移液枪，从小瓶 1 吸液，打进小瓶 2，再把枪放回枪架。难点是枪尖要以毫米级对准瓶口，每次小瓶和枪的位置都不同。做法沿用 FlowControl 和 RoboTAP：只录一次遥操作示教，执行时先对齐，再回放示教动作。（论文第 5 节、附录 G）</p>
 <table>
-<tr><th>估计小瓶位置的方法</th><th class="n">无遮挡 10 次</th><th class="n">部分遮挡 10 次</th><th class="n">合计</th></tr>
-<tr><td>光流 RAFT</td><td class="n" colspan="2">—</td><td class="n">5 / 20</td></tr>
-<tr><td>物体掩码 SAM3</td><td class="n">—</td><td class="n">1 / 10</td><td class="n">8 / 20</td></tr>
-<tr class="hl"><td>点跟踪 RoboTracker</td><td class="n">10 / 10</td><td class="n">7 / 10</td><td class="n">17 / 20</td></tr>
+<tr><th>硬件</th><th>配置</th></tr>
+<tr><td>机械臂</td><td>I2RT YAM 双臂机器人的一只臂，平行夹爪</td></tr>
+<tr><td>相机</td><td>两台 Intel RealSense D405 RGB-D，848×480，15 fps</td></tr>
+<tr><td>相机位置</td><td>一台在手腕上；一台装在移液枪上，顺着枪尖往下看</td></tr>
+<tr><td>移液枪</td><td>电子移液枪，从枪架上取，吸 / 打液由网络指令触发</td></tr>
 </table>
-<p>光流在小瓶离示教位置远时失效；掩码会粘到长得像的东西上，或在遮挡时丢掉小瓶；点跟踪一帧帧跟着同一个小瓶，大位移和部分遮挡都扛得住。博客没给出 RAFT 分场景和 SAM3 无遮挡的数字，表里用“—”。</p>
+<table>
+<tr><th>步骤</th><th>用哪台相机</th><th>对准什么</th></tr>
+<tr><td>1 抓枪</td><td>手腕</td><td>枪架</td></tr>
+<tr><td>2 到小瓶 1 吸液</td><td>枪上</td><td>瓶口的彩色圈</td></tr>
+<tr><td>3 到小瓶 2 打液</td><td>枪上</td><td>瓶口的彩色圈</td></tr>
+<tr><td>4 放回枪</td><td>手腕</td><td>枪架</td></tr>
+</table>
+<h4 style="margin:18px 0 4px">每一步怎么对齐（Figure 9 的 5 步）</h4>
+<ol class="steps">
+<li><b>示教：</b>遥操作录一次，切成上面 4 步。每步存一张关键帧图像，以及这一步要对准的物体的掩码（枪架，或瓶口彩色圈）。</li>
+<li><b>定位：</b>拿起枪时用 SAM3 按文字提示把每个小瓶分割一次。之后不再检测，由跟踪器一路带着这些点。</li>
+<li><b>跟踪：</b>机械臂先走到示教关键帧时的位姿。RoboTracker 收到三样东西：示教关键帧、之后最多 14 帧视频、当前画面。它把示教掩码里的点匹配到当前画面上。</li>
+<li><b>对齐：</b>用 D405 深度把匹配上的点升到 3D，再用 RANSAC 拟合一个刚体运动，得到物体相对示教的偏移，末端按偏移移动。先粗移一次，再修正三次，每次修正都重新跟踪。被判成遮挡的点也留在拟合里，所以目标被挡住一部分时也能对齐。</li>
+<li><b>回放：</b>从对齐后的位置开环回放这一步的示教动作，中途不再看画面。偏移估得准不准，直接决定枪尖能不能插进瓶口。</li>
+</ol>
+<p>三种方法用同一份示教、同一个控制器、同一套回放，修正次数也一样（1 次粗移 + 3 次修正）。只有“怎么估偏移”不同：</p>
+<table>
+<tr><th>方法</th><th>怎么估偏移</th></tr>
+<tr><td>光流 RAFT</td><td>从关键帧到当前画面算光流，在掩码像素上读出对应点，用深度升到 3D，RANSAC 拟合刚体运动</td></tr>
+<tr><td>掩码 SAM3</td><td>每次修正都在当前画面上用文字提示重新分割，把掩码中心移到示教时的位置</td></tr>
+<tr class="hl"><td>点跟踪 RoboTracker</td><td>和光流同样的拟合，只是对应点由跟踪器给出</td></tr>
+</table>
+<div class="tscroll"><table>
+<tr><th rowspan="2">方法</th><th colspan="3">无遮挡（10 种摆法）</th><th colspan="3">中途遮挡（10 种摆法）</th></tr>
+<tr><th class="n">吸液</th><th class="n">打液</th><th class="n">成功</th><th class="n">吸液</th><th class="n">打液</th><th class="n">成功</th></tr>
+<tr><td>光流 RAFT</td><td class="n">5/10</td><td class="n">5/10</td><td class="n">3/10</td><td class="n">4/10</td><td class="n">2/10</td><td class="n">2/10</td></tr>
+<tr><td>掩码 SAM3</td><td class="n">10/10</td><td class="n">7/10</td><td class="n">7/10</td><td class="n">4/10</td><td class="n">5/10</td><td class="n">1/10</td></tr>
+<tr class="hl"><td>点跟踪 RoboTracker</td><td class="n">10/10</td><td class="n">10/10</td><td class="n">10/10</td><td class="n">9/10</td><td class="n">8/10</td><td class="n">7/10</td></tr>
+</table></div>
+<p class="hint">论文 Table 5。三种方法抓枪、放枪都是 20/20，所以表里只列吸液和打液。“成功”指四步全部做成。</p>
+<p>光流在小瓶离示教位置远时失效，没遮挡也只对上一半。掩码每次都重新检测，没有记忆，会认错长得像的东西；被挡住时找不到瓶子，或掩码形状变了，中心就偏了。点跟踪一直跟着同一批点，挪得远、被挡一部分都能对上。</p>
 <div class="box warn"><h4>局限</h4>
 <p style="margin:0">长时间遮挡、点重新露出时认回来、杂乱背景上的小物体，这三类仍是难点。练习册只有“抓起日常物体”，还没有移液这种精细动作。README 也提醒：用点轨迹驱动真机时（比如视觉伺服），先校验轨迹，限制它能下发的运动幅度，并保留人监护和急停。</p></div>
 <p class="hint">来源：<a class="pl" href="https://allenai.org/blog/robotrack" target="_blank" rel="noreferrer">官方博客 · Application 与 Limitations</a>；<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/README.md?plain=1#L1" target="_blank" rel="noreferrer" data-path="README.md" data-line="1">README.md</a>。内容为转述。</p>
@@ -522,15 +553,33 @@ footer{margin-top:64px;font-size:13px;color:var(--ink-3)}
 
 <h3 id="s7x-3">③ 照移液实验的做法，分步</h3>
 <ol class="steps">
-<li>遥操作录一次示教，切成几段，比如“靠近、对准、插入”。</li>
-<li>在示教的关键帧上，挑目标物体上的几个点，比如瓶口一圈。</li>
-<li>执行时，把示教关键帧和相机当前画面拼成一段短视频。</li>
-<li>交给 RoboTracker，得到这些点在当前画面里的位置。</li>
-<li>两组点的位置差就是物体挪动的量，换算成机械臂位移。</li>
-<li>按这个位移修改示教轨迹，执行这一段。</li>
-<li>下一段重复第 3–6 步。</li>
+<li>遥操作录一次示教，切成几步。每步存关键帧图像和目标物体的掩码。</li>
+<li>开始时用 SAM3 把目标分割一次，掩码里的像素就是要跟的点。</li>
+<li>机械臂走到示教关键帧时的位姿。</li>
+<li>把示教关键帧、最近最多 14 帧和当前画面拼成一段短视频，交给 RoboTracker，得到这些点在当前画面里的位置。</li>
+<li>用深度把两组点都升到 3D，用 RANSAC 拟合刚体变换（旋转 R、平移 t）。</li>
+<li>末端按这个变换移动。重新跟踪，再修正，论文共做 1 次粗移 + 3 次修正。</li>
+<li>对齐后开环回放这一步的示教动作。</li>
+<li>下一步重复第 3–7 步。</li>
 </ol>
-<p>论文每段只估一次，然后不看画面走完（开环）。所以这一次估计必须准。</p>
+
+<h3 id="s7x-3b">③+ “按偏移改示教动作”具体怎么算</h3>
+<p>论文只写了“升到 3D、RANSAC 拟合刚体运动、末端移动这个偏移、再回放”。下面是这一步常见的写法。</p>
+<div class="eg"><div class="t">小例子</div>
+<p style="margin:4px 0">示教时瓶口中心在 (0.50, 0.20) m，现在跟到 (0.53, 0.18) m，没有转动。示教里枪尖要去 (0.50, 0.20, 0.15)，改完后去 (0.53, 0.18, 0.15)。</p></div>
+<ol class="steps">
+<li>示教点 \(P_i\) 和当前点 \(Q_i\) 都换到机械臂底座坐标系（米）。</li>
+<li>求 \(R, t\)，让每个 \(Q_i \approx R P_i + t\)。用 Kabsch 方法：两组点各减中心，算 \(H = \sum_i P_i' Q_i'^{\top}\)，做 SVD 得 \(H = U S V^{\top}\)，\(R = V U^{\top}\)（行列式为负时把 \(V\) 最后一列取反），\(t = \bar Q - R \bar P\)。</li>
+<li>RANSAC：反复随机挑 3 个点求 \(R, t\)，留下最多点同意的那组，去掉跟错的点。</li>
+<li>示教里这一步的每个末端位姿 \(T_k\) 都左乘这个变换：\(T_k^{\text{new}} = \begin{bmatrix} R & t \\ 0 & 1 \end{bmatrix} T_k\)。末端相对瓶子的关系不变，整段动作跟着瓶子挪。</li>
+</ol>
+<div class="sym">
+<span>\(P_i, Q_i\)</span><span>第 i 个点在示教时、现在的 3D 位置</span>
+<span>\(\bar P, \bar Q\)</span><span>两组点的中心；\(P_i', Q_i'\) 是减去中心后的点</span>
+<span>\(R, t\)</span><span>物体从示教到现在的旋转和平移</span>
+<span>\(T_k\)</span><span>示教第 k 个时刻的末端位姿（4×4，相对底座）</span>
+</div>
+<p>安全上限：位移太大（比如超过 5 cm 或 15°）就停下报警，不要直接执行。</p>
 
 <h3 id="s7x-4">④ 用在吸盘取料、放托盘上</h3>
 <table>
