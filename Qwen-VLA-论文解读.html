@@ -179,7 +179,7 @@
 
   /* 架构图：「万能转接头」——左边各种插头，中间一个转接头，右边各种插座 */
   .dg-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin:14px 0;}
-  .dg{position:relative;width:1100px;height:820px;margin:0 auto;}
+  .dg{position:relative;width:1100px;height:850px;margin:0 auto;}
   .dg svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
   .dg svg.wires path{fill:none;stroke:var(--accent);stroke-width:1.8;}
   .dg svg.wires path.g{stroke:var(--ink-3);stroke-dasharray:5 4;}
@@ -398,14 +398,14 @@
     <p>上半部分是一次前向：左边是各种“插头”（图像、指令、构型提示、噪声动作块），中间的 VLM + DiT 是转接头，右边是各种“插座”（机械臂动作、导航 waypoint、文本）。下半部分是四阶段训练，最后一行展开 RL 阶段。框里的数字都来自论文；文字可以选中复制，右下角「✎ 编辑」可以直接改字，⌘/Ctrl+S 保存回本文件。</p>
     <div class="dg-scroll">
     <div class="dg" id="qwenvla-diagram">
-      <svg class="wires" viewBox="0 0 1100 820" aria-hidden="true">
+      <svg class="wires" viewBox="0 0 1100 850" aria-hidden="true">
         <defs>
           <marker id="qa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
           <marker id="qg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
           <marker id="qr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--signal)"/></marker>
         </defs>
         <rect class="zone" x="6" y="18" width="1088" height="508" rx="12"/>
-        <rect class="zone" x="6" y="536" width="1088" height="276" rx="12"/>
+        <rect class="zone" x="6" y="536" width="1088" height="306" rx="12"/>
         <!-- 输入 → VLM -->
         <path d="M230 85 L268 85" marker-end="url(#qa)"/>
         <path d="M230 165 L268 165" marker-end="url(#qa)"/>
