@@ -152,6 +152,53 @@
   }
   footer a{color:var(--accent); text-decoration:none;}
   footer a:hover{text-decoration:underline;}
+
+  /* 代码 / 论文芯片 */
+  a.cl,a.pl{display:inline-block;font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-size:11.3px;line-height:1.5;text-decoration:none;padding:0 6px;margin:1px 2px 1px 0;border-radius:5px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--accent-strong);white-space:nowrap;}
+  a.pl{border-color:#e9b99f;background:#fbefe8;color:var(--signal);}
+  a.cl:hover,a.pl:hover{text-decoration:underline;}
+  a.cl::before{content:"⌗ ";}
+  a.pl::before{content:"¶ ";}
+  a.cl.rl{border-style:dashed;}
+  body.editing a.cl,body.editing a.pl{cursor:context-menu;}
+
+  /* 问答 */
+  .qs{counter-reset:q;list-style:none;padding:0 !important;margin:10px 0 !important;}
+  .qs>li{counter-increment:q;position:relative;padding:6px 10px 6px 46px;margin:6px 0 !important;}
+  .qs>li::before{content:"Q" counter(q);position:absolute;left:8px;top:6px;font-family:"IBM Plex Mono",monospace;font-weight:600;color:#e07a1f;}
+  .qs .go{font-size:12.5px;margin-left:6px;white-space:nowrap;}
+  .ans{margin:14px 0;padding:10px 14px;border-radius:10px;background:#fff1e3;border:1px solid #f2c08f;border-left:4px solid #e07a1f;font-size:14.8px;color:#3a2a1a;}
+  .ans b.q{color:#b85a0e;margin-right:6px;}
+  .ans a{color:#9a4a0a;}
+  .quiz{counter-reset:z;list-style:none;padding:0 !important;}
+  .quiz>li{counter-increment:z;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:10px 0 !important;color:var(--ink);}
+  .quiz>li>p:first-child::before{content:"题 " counter(z) "　";font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--signal);}
+  .quiz details{margin-top:4px;font-size:14.5px;}
+  .quiz details>div{margin-top:6px;padding:8px 12px;background:var(--surface-2);border-radius:8px;}
+  .quiz a{color:var(--accent);}
+
+  /* 架构图：「万能转接头」——左边各种插头，中间一个转接头，右边各种插座 */
+  .dg-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin:14px 0;}
+  .dg{position:relative;width:1100px;height:850px;margin:0 auto;}
+  .dg svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .dg svg.wires path{fill:none;stroke:var(--accent);stroke-width:1.8;}
+  .dg svg.wires path.g{stroke:var(--ink-3);stroke-dasharray:5 4;}
+  .dg svg.wires path.r{stroke:var(--signal);stroke-width:1.8;}
+  .dg svg.wires .zone{fill:none;stroke:var(--line-strong);stroke-dasharray:3 5;stroke-width:1.2;}
+  .nd{position:absolute;background:var(--surface);border:1.5px solid var(--line-strong);border-radius:10px;padding:7px 10px;font-size:12.6px;line-height:1.5;color:var(--ink);}
+  .nd .nt{font-weight:700;font-size:13.4px;margin-bottom:2px;}
+  .nd .nb{color:var(--ink-2);}
+  .nd .nb b{color:var(--ink);}
+  .nd .nl{margin-top:4px;}
+  .nd.plug{border-left:6px solid var(--accent);}
+  .nd.core{border:2px solid var(--accent);background:var(--surface-2);}
+  .nd.out{border-right:6px solid var(--accent);}
+  .nd.loss{border-color:#e9b99f;}
+  .nd.stage{border-top:4px solid var(--accent-strong);}
+  .nd.rlb{border:1.5px dashed var(--signal);}
+  .zl{position:absolute;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);}
+  .wl{position:absolute;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-2);background:var(--surface);padding:0 4px;border-radius:4px;white-space:nowrap;}
+  .dg-legend{font-size:13px;color:var(--ink-2);padding:10px 16px 14px;border-top:1px solid var(--line);}
 </style>
 <link rel="stylesheet" href="concepts.css">
 </head>
@@ -163,7 +210,7 @@
   <span class="ref">arXiv:2605.30280v2</span>
 </header>
 
-<div class="wrap">
+<div class="wrap" id="doc">
 
   <section class="hero">
     <div class="eyebrow">精读笔记 · VLA</div>
@@ -175,15 +222,20 @@
       <div class="m"><span class="k">机构</span><span class="v">Qwen（阿里巴巴）</span></div>
       <div class="m"><span class="k">arXiv</span><span class="v">2605.30280v2</span></div>
       <div class="m"><span class="k">主题</span><span class="v">VLA · 多构型泛化</span></div>
+      <div class="m"><span class="k">出处</span><span class="v"><a class="pl" href="https://arxiv.org/abs/2605.30280">arXiv 2605.30280</a> <a class="cl" href="https://github.com/QwenLM/Qwen-VLA/blob/fa25ab1e69fd9d4318aa0fc5d3f2114a443f78d3/README.md?plain=1#L41" data-path="README.md" data-line="41">README.md:41</a></span></div>
     </div>
+    <p style="margin:12px 0 0;font-size:13.5px;color:var(--ink-2)">代码状态（2026-11-30 查）：<code>QwenLM/Qwen-VLA</code> 仓库在 commit <code>fa25ab1</code> 只有 README 和图片，模型与训练代码还没开源。页面里实线代码芯片指向这份 README；RL 部分论文说是用 <a href="RLinf-RL原理对比.html">RLinf</a> 实现的，虚线芯片指向 RLinf 里同类的通用实现（openpi 版），不是 Qwen-VLA 自己的代码。</p>
   </section>
 <div class="reading-guide" id="reading-guide" role="note" aria-label="带着问题读">
   <strong>带着问题读</strong>
-  <p>先在心里试着回答，读的时候留意答案藏在哪；页末有<a href="#reading-answers">参考答案</a>和练习题。</p>
-  <ol>
-    <li>Qwen-VLA 想把哪些“专用模型”统一起来？统一成什么形式？ <a class="reading-goto" href="#rq-1">读这一节 ↓</a></li>
-    <li>四阶段训练的第一阶段 T2A 做什么？为什么刻意不给图像？ <a class="reading-goto" href="#rq-2">读这一节 ↓</a></li>
-    <li>不同机器人的动作维度不同，怎么用一套 DiT 处理？ <a class="reading-goto" href="#rq-3">读这一节 ↓</a></li>
+  <p>先在心里试着回答。答案放在正文讲到它的地方（橙色框），页末有<a href="#s-quiz">巩固题</a>。</p>
+  <ol class="qs">
+    <li>Qwen-VLA 想把哪些专用模型统一起来？统一成什么形式？ <a class="go" href="#a1">→ 答案</a></li>
+    <li>WidowX 一条臂 7 维，ALOHA 两条臂 14 维，一套 DiT 怎么同时输出？损失怎么算才公平？ <a class="go" href="#a2">→ 答案</a></li>
+    <li>第一阶段 T2A 只给文字不给图像，为什么这样反而更好？ <a class="go" href="#a3">→ 答案</a></li>
+    <li>构型提示是唯一的平台接口。那把关节角状态也喂进去，会不会更好？ <a class="go" href="#a4">→ 答案</a></li>
+    <li>PPO 要算 log π(a|s)，流匹配策略没有现成的概率，怎么算？ <a class="go" href="#a5">→ 答案</a></li>
+    <li>RL 只在 SimplerEnv 一个仿真环境里做，对其他基准有没有帮助？ <a class="go" href="#a6">→ 答案</a></li>
   </ol>
 </div>
 
@@ -213,6 +265,7 @@
       <li id="concept-unified-action-space" class="concept-anchor"><strong>统一动作/轨迹表征</strong>：用 <code>H×K</code> 张量 + 二值掩码把不同控制模式（末端/关节/夹爪/灵巧手/导航 waypoint）塞进同一套 DiT，各数据集保留原生控制约定。</li>
       <li><strong>四阶段渐进训练</strong>：<code>T2A</code>（纯文本训动作解码器）→ <code>CPT</code>（解冻双模块、视觉接地）→ <code>SFT</code>（双分支对齐）→ <code>RL</code>（PPO+GAE 直接优化闭环成功率）。</li>
     </ol>
+    <div class="ans" id="a1"><b class="q">Q1 答</b>统一的是机器人操作、视觉语言导航（VLN）、轨迹预测（如自动驾驶）和人类第一视角动作这四类任务。它们都写成同一个条件分布 <code>p<sub>θ</sub>(y<sub>t:t+H-1</sub> | o<sub>t</sub>, x, e, z)</code>：看图像 <code>o</code>、读指令 <code>x</code>、读构型描述 <code>e</code>（可选任务类型 <code>z</code>），预测未来 <code>H</code> 步的实数向量序列。操作任务的 <code>y</code> 是末端位移或关节角，导航任务的 <code>y</code> 是每个 waypoint 的 <code>(Δx, Δy, Δθ)</code>，人类数据的 <code>y</code> 是 MANO 手部姿态。对 DiT 来说三者都是“一串实数向量”，处理方式相同。 <a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS1">§2.1</a></div>
   </section>
 
   <section>
@@ -229,87 +282,37 @@
       </table>
     </div>
 
-    <div class="diagram">
-      <svg viewBox="0 0 940 460" xmlns="http://www.w3.org/2000/svg" style="font-family:'IBM Plex Sans','Microsoft YaHei','PingFang SC',sans-serif">
-        <defs>
-          <marker id="arrA" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-            <path d="M0,0 L8,3 L0,6 Z" style="fill:var(--accent)"/>
-          </marker>
-          <marker id="arrG" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
-            <path d="M0,0 L8,3 L0,6 Z" style="fill:var(--line-strong)"/>
-          </marker>
-        </defs>
-
-        <!-- 输入 -->
-        <rect x="12" y="64" width="190" height="280" rx="14" style="fill:var(--surface);stroke:var(--line-strong);stroke-width:1.5"/>
-        <text x="107" y="92" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">输入（每个时间步 t）</text>
-        <line x1="32" y1="106" x2="182" y2="106" style="stroke:var(--line)"/>
-        <text x="32" y="132" font-size="12" style="fill:var(--ink-2)">视觉观测 o_t</text>
-        <text x="32" y="152" font-size="11" style="fill:var(--ink-3)">单帧 / 多帧 / 视频 / 历史窗口</text>
-        <text x="32" y="182" font-size="12" style="fill:var(--ink-2)">语言指令 x</text>
-        <text x="32" y="212" font-size="12" style="fill:var(--ink-2)">构型提示 e</text>
-        <text x="32" y="232" font-size="11" style="fill:var(--ink-3)">平台 / 臂型 / 控制频率 / 视野</text>
-        <text x="32" y="262" font-size="12" style="fill:var(--ink-2)">任务 id z（可选）</text>
-        <text x="32" y="300" font-size="11" style="fill:var(--accent)">→ 目标：p(y_t:t+H-1)</text>
-        <text x="32" y="318" font-size="11" style="fill:var(--ink-3)">预测未来 H 步动作/轨迹</text>
-
-        <!-- VLM -->
-        <rect x="252" y="110" width="200" height="170" rx="14" style="fill:var(--surface);stroke:var(--accent);stroke-width:1.5"/>
-        <text x="352" y="140" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">Qwen3.5-4B VLM 骨干</text>
-        <text x="352" y="160" text-anchor="middle" font-size="11" style="fill:var(--ink-2)">视觉 token 插入文本流</text>
-        <text x="352" y="180" text-anchor="middle" font-size="11" style="fill:var(--ink-2)">门控线性 + 分组查询 softmax</text>
-        <text x="352" y="200" text-anchor="middle" font-size="11" style="fill:var(--ink-2)">多视图 <code style="font-size:10.5px">&lt;|tag|&gt;</code> 边界标记</text>
-        <rect x="282" y="222" width="140" height="28" rx="8" style="fill:var(--surface-2);stroke:var(--line)"/>
-        <text x="352" y="240" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:var(--accent)">hidden states</text>
-
-        <!-- DiT -->
-        <rect x="502" y="110" width="200" height="170" rx="14" style="fill:var(--surface);stroke:var(--accent);stroke-width:1.5"/>
-        <text x="602" y="140" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">DiT 动作专家</text>
-        <text x="602" y="160" text-anchor="middle" font-size="11" style="fill:var(--ink-2)">16 块 · 约 1.15B 参数</text>
-        <text x="602" y="180" text-anchor="middle" font-size="11" style="fill:var(--ink-2)">hidden states ⊕ 噪声动作块 + τ</text>
-        <text x="602" y="200" text-anchor="middle" font-size="11" style="fill:var(--ink-2)">联合 self-attn + AdaLN + 多段 RoPE</text>
-        <rect x="532" y="222" width="140" height="28" rx="8" style="fill:var(--surface-2);stroke:var(--line)"/>
-        <text x="602" y="240" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:var(--accent)">流匹配去噪（几步 Euler）</text>
-
-        <!-- 输出 -->
-        <rect x="752" y="110" width="176" height="170" rx="14" style="fill:var(--surface);stroke:var(--accent);stroke-width:1.5"/>
-        <text x="840" y="140" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">输出：动作/轨迹块</text>
-        <text x="840" y="168" text-anchor="middle" font-size="11.5" style="fill:var(--ink-2)">Y ∈ R^(H×K) 统一张量</text>
-        <text x="840" y="188" text-anchor="middle" font-size="11.5" style="fill:var(--ink-2)">掩码 M 标记有效通道</text>
-        <text x="840" y="208" text-anchor="middle" font-size="11.5" style="fill:var(--ink-2)">末端/关节/夹爪/waypoint</text>
-        <rect x="782" y="226" width="116" height="28" rx="8" style="fill:var(--surface-2);stroke:var(--line)"/>
-        <text x="840" y="244" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:var(--accent)">下发机器人执行</text>
-
-        <!-- 箭头 -->
-        <line x1="202" y1="195" x2="250" y2="195" style="stroke:var(--accent);stroke-width:2" marker-end="url(#arrA)"/>
-        <line x1="452" y1="195" x2="500" y2="195" style="stroke:var(--accent);stroke-width:2" marker-end="url(#arrA)"/>
-        <line x1="702" y1="195" x2="750" y2="195" style="stroke:var(--accent);stroke-width:2" marker-end="url(#arrA)"/>
-
-        <!-- 环境 / RL 反馈 -->
-        <rect x="502" y="348" width="200" height="72" rx="14" style="fill:var(--surface-2);stroke:var(--line-strong);stroke-width:1.5"/>
-        <text x="602" y="376" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--ink)">环境 · 稀疏二值奖励</text>
-        <text x="602" y="398" text-anchor="middle" font-size="11" style="fill:var(--ink-2)">R=1 成功 / R=0 失败（仅 RL 阶段）</text>
-        <path d="M 840 280 C 840 330, 706 330, 706 352" fill="none" style="stroke:var(--line-strong);stroke-width:1.6;stroke-dasharray:6 5" marker-end="url(#arrG)"/>
-        <path d="M 600 348 C 600 320, 602 284, 602 282" fill="none" style="stroke:var(--line-strong);stroke-width:1.6;stroke-dasharray:6 5" marker-end="url(#arrG)"/>
-      </svg>
-    </div>
+    <div class="ans" id="a2"><b class="q">Q2 答</b>所有样本都写进同一个形状的张量 <code>Y ∈ R<sup>H×K</sup></code>（<code>H</code> 是预测步数，<code>K</code> 是所有控制模式共用的通道数）。某种构型只用前 <code>c ≤ K</code> 个通道，剩下的补零；再配一个同形状的 0/1 掩码 <code>M</code>，只有“通道 <code>k &lt; c</code> 且时间步在该任务的块长 <code>H<sub>task</sub></code> 内”的位置为 1。
+      <br>损失分两级平均（式 1、2）：先对每个有效通道 <code>k</code>，在有效时间步上求均方误差 <code>ℓ<sub>k</sub></code>；再对 <code>c</code> 个有效通道取平均。举个数字例子（<code>K=14</code> 为示意值，论文没公布 <code>K</code>）：WidowX 用 7 个通道，ALOHA 用 14 个。如果直接对全部 14 个通道求平均，WidowX 样本里一半是补零位，它的有效误差会被稀释成一半。两级平均后，两种机器人的每个控制维度对梯度的贡献一样大，补零位完全不参与。
+      <br>输入输出的投影层用一个共享 MLP（Zero-Padding 方案）。消融里它和“每个构型一个 MLP”“拼接”两种方案差距不到 1.2%，参数却最少（<code>2h·d<sub>max</sub></code> 对比 <code>2h·Σd<sub>i</sub></code>）。 <a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS4">§2.4</a> <a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS5">§2.5</a> <a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS2">§5.2.2</a></div>
   </section>
 
   <section>
     <h2 id="rq-2">训练或运行方式</h2>
     <p>在预训练好的 Qwen3.5 VLM 之上，作者用<strong>四阶段渐进训练</strong>，动机是「压缩—解压」视角：语言指令只占几个 token，对应动作却可能上百个高维关节值，衔接这个维度差是一个结构化「解压」问题。</p>
     <ul>
-      <li><strong>Stage I · T2A（text-to-action DiT 预训练）</strong>：冻结 VLM，只训 DiT，输入仅文本 + 构型提示，<span class="hl">刻意不给图像</span>。让解码器先学会「语言→动作」解压、建立结构化动作先验，避免一开始就为无视觉无关的解码器学习浪费算力。</li>
+      <li><strong>Stage I · T2A（text-to-action DiT 预训练）</strong>：冻结 VLM，只训 DiT，输入仅文本 + 构型提示，<span class="hl">刻意不给图像</span>。让解码器先学会「语言→动作」解压、建立结构化动作先验；不编码图像，每步的计算量也小了约一个数量级。</li>
       <li><strong>Stage II · CPT（续训）</strong>：解冻两个模块，在异构混合数据（真实 + 仿真 + 导航 + 人类自我中心 + 视觉语言）上联合训练，把动作先验接地到视觉观测。</li>
       <li><strong>Stage III · SFT（监督微调）</strong>：从 CPT 分两条支路——① 多任务 SFT（VQA + 空间接地 + 操作 + 导航，构型/任务均衡采样）；② 真机遥操作 SFT（ALOHA），验证跨域先验能否迁移到物理硬件。</li>
       <li><strong>Stage IV · RL（强化学习）</strong>：从 SFT 出发，<a class="concept-link" href="RLinf-RL原理对比.html#concept-ppo">PPO</a> + <a class="concept-link" href="RLinf-RL原理对比.html#concept-gae">GAE</a>，<a class="concept-link" href="RLToken-漫画分镜解读.html#concept-sparse-reward">稀疏二值成功奖励</a>，<span class="hl">只在 SimplerEnv 单个仿真环境</span>采样，产出最终模型 <code>Qwen-VLA-Instruct</code>。</li>
     </ul>
+    <div class="ans" id="a3"><b class="q">Q3 答</b>开训时两个模块状态很不对称：VLM 已经预训练好，DiT 是随机初始化的。直接联合训练，DiT 要同时学动作分布的形状、怎么听语言和构型提示、流匹配本身的动力学、怎么看图，而且它早期的噪声梯度还会扰动 VLM。T2A 冻结 VLM、拿掉图像，只让 DiT 学“几个词的指令 → 上百个关节值”这一步解压。
+      <br>拿掉图像有两个好处。一是省算力，每步成本约降一个数量级。二是堵住捷径：消融里（10% 合成数据、分块预测）带图像 57.6%，不带图像 60.4%，相差 2.9pp。有图像时 DiT 会去学视觉相关性，语言到动作的映射学不扎实。
+      <br>T2A 只需要短训：2000 步最好（71.1%，不做 T2A 是 60.9%），训到 40000 步掉到 60.4%，开始记具体轨迹。 <a class="pl" href="https://arxiv.org/html/2605.30280v2#S3.SS1">§3.1</a> <a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS1">§5.2.1</a></div>
     <p>训练目标 = 流匹配动作损失 + 视觉语言下一 token 损失加权（<code>L = α<sub>act</sub>L<sub>act</sub> + α<sub>vl</sub>L<sub>vl</sub></code>），每个 mini-batch 按固定比例混合所有任务族。RL 阶段关键细节：</p>
     <ul>
       <li><a class="concept-link" href="RLToken-漫画分镜解读.html#concept-action-chunk">动作块</a> <code>H=16</code>；128 个并行环境；每次迭代 8×128 步 → 8192 个 transition chunk；rollout 温度 τ=1.0，评测降到 0.6。</li>
       <li><a class="concept-link" href="RLToken-漫画分镜解读.html#concept-actor-critic">价值头</a>直接挂在 VLM 骨干上（mean-pool + 线性），<strong>对 VLM hidden states 做 <a class="concept-link" href="KI-知识隔离-论文解读.html#concept-stop-gradient">stop-gradient</a></strong>，价值头用独立学习率 1e-4（约为 actor 的 20 倍），快速收敛而策略更新保守。</li>
       <li><a class="concept-link" href="piRL-论文解读.html#concept-denoising-mdp">流匹配的 log-prob</a>：把确定性概率流 ODE 转成 SDE（每个 Euler 步注入受控噪声），使每步转移成为显式高斯，可解析算重要性比，无需数值积分。</li>
+      <li>PPO 超参：裁剪 <code>ε=0.2</code>，<code>γ=0.99</code>，<code>λ=0.95</code>，每批 rollout 优化 4 个 epoch，价值损失系数 <code>c<sub>v</sub>=1</code>（clipped MSE）；actor 学习率 <code>5e-6</code>。整个 RL 阶段用 RLinf 框架实现。</li>
     </ul>
+    <div class="ans" id="a5"><b class="q">Q5 答</b>推理时流匹配是确定性 ODE：从噪声出发走几步 Euler，每步 <code>x ← x − Δτ·v<sub>θ</sub></code>，没有随机性，也就没有概率。作者在每个 Euler 步注入受控噪声，把 ODE 换成对应的 SDE。这样每一步转移都是高斯分布 <code>N(μ<sub>θ</sub>, σ²)</code>，<code>log π</code> 可以直接用高斯公式算出来。
+      <br>rollout 时把中间去噪状态存下来；PPO 更新时用当前参数重算速度场，得到新的 <code>μ<sub>θ</sub></code> 和新的 log-prob，二者相减就是重要性比的对数。默认每条 rollout <strong>只随机挑一个去噪步</strong>来算，所以每次只多一次 DiT 前向。log-prob、奖励和优势都按动作块计：一个 <code>H=16</code> 的块对应一个标量奖励和一个优势估计。
+      <br>RLinf 里同类实现：<code>flow_sde</code> 分支给出每步的均值和标准差，<code>gaussian_logprob</code> 算逐元素对数概率，价值头对前缀 token 做 mean-pool。
+      <a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/models/embodiment/openpi/sampling/rl_sampler.py#L56" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/models/embodiment/openpi/sampling/rl_sampler.py" data-line="56">flow_sde:56</a>
+      <a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/models/embodiment/openpi/sampling/rl_sampler.py#L90" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/models/embodiment/openpi/sampling/rl_sampler.py" data-line="90">gaussian_logprob:90</a>
+      <a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/models/embodiment/openpi/sampling/rl_sampler.py#L121" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/models/embodiment/openpi/sampling/rl_sampler.py" data-line="121">value_from_prefix:121</a>
+      <a class="pl" href="https://arxiv.org/html/2605.30280v2#S4.SS2">§4.2</a></div>
   </section>
 
   <section>
@@ -334,13 +337,18 @@
       <h3>训练阶段的累积收益（Table 11）</h3>
       <div class="tbl-wrap">
         <table>
-          <tr><th>阶段</th><th>Simpler</th><th>RoboCasa</th><th>RoboTwin-E</th><th>RoboTwin-H</th><th>LIBERO</th><th>DOMINO SR / MS</th></tr>
-          <tr><td>CPT（Base）</td><td>64.3</td><td>40.4</td><td>64.3</td><td>66.4</td><td>90.8</td><td>21.1 / 37.4</td></tr>
-          <tr><td>+ SFT</td><td>70.8</td><td>56.0</td><td>86.3</td><td>87.1</td><td>97.8</td><td>—</td></tr>
-          <tr><td>+ RL（Instruct）</td><td>73.7</td><td>56.7</td><td>86.1</td><td>87.2</td><td>97.9</td><td>26.6 / 39.5</td></tr>
+          <tr><th>阶段</th><th>Simpler</th><th>RoboCasa</th><th>RoboTwin-E</th><th>RoboTwin-H</th><th>LIBERO</th><th>SimplerOOD</th><th>DOMINO SR / MS</th></tr>
+          <tr><td>CPT（Base）</td><td>64.3</td><td>40.4</td><td>64.3</td><td>66.4</td><td>90.8</td><td>25.3</td><td>21.1 / 37.4</td></tr>
+          <tr><td>+ SFT</td><td>70.8</td><td>56.0</td><td>86.3</td><td>87.1</td><td>97.8</td><td>31.6</td><td>25.7 / 39.1</td></tr>
+          <tr><td>+ RL（Instruct）</td><td>73.7</td><td>56.7</td><td>86.1</td><td>87.2</td><td>97.9</td><td>32.0</td><td>26.6 / 39.5</td></tr>
+          <tr><td><strong>RL 带来的变化</strong></td><td><strong>+2.9</strong></td><td>+0.7</td><td>−0.2</td><td>+0.1</td><td>+0.1</td><td>+0.4</td><td>+0.9 / +0.4</td></tr>
         </table>
       </div>
-      <p style="margin:0;font-size:13.5px;color:var(--ink-2)">RL 的增益不局限于训练环境（Simpler +2.9pp）：RoboCasa +0.7、RoboTwin-Hard +0.1、LIBERO +0.1、SimplerEnv-OOD +0.4、DOMINO SR 25.7→26.6，均未回退——说明仿真里的任务成功优化有轻微正向迁移、且不灾难性遗忘。</p>
+      <p style="margin:0;font-size:13.5px;color:var(--ink-2)">RL rollout 只在 SimplerEnv 采集。除 RoboTwin-Easy 小降 0.2pp 外，其他基准持平或小涨。数字来自论文 Table 11。 <a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS3">§5.2.3</a></p>
+      <div class="ans" id="a6"><b class="q">Q6 答</b>有帮助，但幅度小，主要集中在 RL 训练用的那个环境。
+        <br>① 训练环境内：Simpler 从 70.8 到 73.7，+2.9pp，这是 RL 唯一明显的增益。
+        <br>② 训练环境外：RoboCasa +0.7、DOMINO SR +0.9（动态操作，RL 阶段完全没有动态数据）、SimplerOOD +0.4，算轻微正向。RoboTwin 和 LIBERO 的变化在 ±0.2 以内，可以看作没变。论文没报多次运行的方差，这几个 0.1–0.2 的差值不足以说明好坏。
+        <br>③ 对比前面的阶段：CPT → SFT 在各基准上带来 +4.6 到 +22pp，SFT 才是主力。RL 的价值是在 SFT 之上再推一点，同时不造成灾难性遗忘。作者把迁移归因于两点：CPT 已经见过仿真和真机两种画面，RL 优化的“任务成功”又和渲染风格无关。这只是作者的解释，论文没有专门做实验验证。</div>
     </div>
 
     <div class="card">
@@ -354,6 +362,11 @@
         <li><strong>动作空间投影</strong>：Multi-MLP / 拼接 / Zero-Padding 三方案差距 &lt;1.2%，<strong>Zero-Padding 最省参数</strong>，被选为默认。</li>
         <li><strong>显式本体状态</strong>（关节角）收益甚微（Easy +0.7pp、Hard +1.3pp），故默认只用视觉 + 语言。</li>
       </ul>
+      <div class="ans" id="a4"><b class="q">Q4 答</b>收益很小。在 RoboTwin 2.0 上比较三种做法（Table 12）：
+        <br>· 不给状态：Easy 88.7 / Hard 87.4；
+        <br>· 关节角离散成 256 档写进 VLM 提示（如 <code>state: [34, 128, 67, …]</code>）：89.3 / 88.7；
+        <br>· 关节角作为连续向量直接给 DiT：89.4 / 88.3。
+        <br>最多只多 0.7pp（Easy）和 1.3pp（Hard），两种注入方式差距 ≤ 0.4pp。作者给的原因：多视角图像里已经能看到机械臂的位置；动作预测的是相对位移，不太需要绝对的当前状态。另一方面，不同机器人的关节空间各不相同，加状态就要为每种构型维护专门的接口，这和“只换一段文本就能换机器人”的设计相冲突。所以默认不加状态，构型提示保持为唯一的平台专属输入。 <a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS4">§5.2.4</a></div>
     </div>
   </section>
 
@@ -380,6 +393,171 @@
     </ul>
   </section>
 
+  <section id="s-dg">
+    <h2>架构图：一个转接头接所有机器人</h2>
+    <p>上半部分是一次前向：左边是各种“插头”（图像、指令、构型提示、噪声动作块），中间的 VLM + DiT 是转接头，右边是各种“插座”（机械臂动作、导航 waypoint、文本）。下半部分是四阶段训练，最后一行展开 RL 阶段。框里的数字都来自论文；文字可以选中复制，右下角「✎ 编辑」可以直接改字，⌘/Ctrl+S 保存回本文件。</p>
+    <div class="dg-scroll">
+    <div class="dg" id="qwenvla-diagram">
+      <svg class="wires" viewBox="0 0 1100 850" aria-hidden="true">
+        <defs>
+          <marker id="qa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+          <marker id="qg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
+          <marker id="qr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--signal)"/></marker>
+        </defs>
+        <rect class="zone" x="6" y="18" width="1088" height="508" rx="12"/>
+        <rect class="zone" x="6" y="536" width="1088" height="306" rx="12"/>
+        <!-- 输入 → VLM -->
+        <path d="M230 85 L268 85" marker-end="url(#qa)"/>
+        <path d="M230 165 L268 165" marker-end="url(#qa)"/>
+        <path d="M230 260 L248 260 L248 185 L268 185" marker-end="url(#qa)"/>
+        <!-- 噪声动作块 → 投影 MLP -->
+        <path d="M230 420 L268 420" marker-end="url(#qa)"/>
+        <!-- VLM → Linear → DiT；MLP → DiT -->
+        <path d="M395 174 L395 288" marker-end="url(#qa)"/>
+        <path d="M520 315 L558 315" marker-end="url(#qa)"/>
+        <path d="M520 420 L558 420" marker-end="url(#qa)"/>
+        <!-- DiT → 输出 -->
+        <path d="M800 80 L838 80" marker-end="url(#qa)"/>
+        <path d="M960 109 L960 125" marker-end="url(#qa)"/>
+        <path d="M960 232 L960 248" marker-end="url(#qa)"/>
+        <path d="M800 440 L838 440" marker-end="url(#qa)"/>
+        <!-- VLM 文本头 → 文本回答 -->
+        <path class="g" d="M395 50 L395 34 L822 34 L822 350 L838 350" marker-end="url(#qg)"/>
+        <!-- 四阶段 -->
+        <path d="M262 585 L288 585" marker-end="url(#qa)"/>
+        <path d="M532 585 L558 585" marker-end="url(#qa)"/>
+        <path d="M802 585 L828 585" marker-end="url(#qa)"/>
+        <!-- RL 展开 -->
+        <path class="r" d="M955 671 L955 688" marker-end="url(#qr)"/>
+        <path class="r" d="M272 730 L288 730" marker-end="url(#qr)"/>
+        <path class="r" d="M542 730 L558 730" marker-end="url(#qr)"/>
+        <path class="r" d="M802 730 L828 730" marker-end="url(#qr)"/>
+      </svg>
+
+      <div class="zl" style="left:16px;top:22px">前向 · 插头 → 转接头 → 插座</div>
+      <div class="zl" style="left:16px;top:540px">训练 · 四阶段，最后一行展开 RL</div>
+      <div class="wl" style="left:560px;top:26px">文本 token（next-token 头）</div>
+      <div class="wl" style="left:804px;top:420px">L_act</div>
+
+      <!-- 插头 -->
+      <div class="nd plug" style="left:20px;top:50px;width:210px">
+        <div class="nt">视觉观测 o<sub>t</sub></div>
+        <div class="nb">单帧、多帧、视频或历史窗口</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS1">§2.1 统一形式</a></div>
+      </div>
+      <div class="nd plug" style="left:20px;top:140px;width:210px">
+        <div class="nt">语言指令 x</div>
+        <div class="nb">如 “pick up the red cup”</div>
+      </div>
+      <div class="nd plug" style="left:20px;top:210px;width:210px">
+        <div class="nt">构型提示 e（唯一平台接口）</div>
+        <div class="nb" style="font-family:'IBM Plex Mono',monospace;font-size:11px">The robot is {robot_tag} with {single arm / dual arms}[, waist][, and mobile base]. The control frequency is {FPS} Hz. Please predict the next {chunk_size} control actions…</div>
+        <div class="nl"><a class="cl" href="https://github.com/QwenLM/Qwen-VLA/blob/fa25ab1e69fd9d4318aa0fc5d3f2114a443f78d3/README.md?plain=1#L51" data-path="README.md" data-line="51">README.md:51</a><a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS3">§2.3</a></div>
+      </div>
+      <div class="nd plug" style="left:20px;top:380px;width:210px">
+        <div class="nt">噪声动作块 Y<sub>τ</sub></div>
+        <div class="nb">Y<sub>τ</sub>=(1−τ)Y<sub>0</sub>+τY<sub>1</sub>，形状 H×K；前 c 通道有效，其余补零，掩码 M</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS4">§2.4</a></div>
+      </div>
+
+      <!-- 转接头 -->
+      <div class="nd core" style="left:270px;top:50px;width:250px">
+        <div class="nt">Qwen3.5-4B 视觉语言骨干</div>
+        <div class="nb">ViT 做空间合并，视觉 token <b>直接插进文本 token 流</b>（早融合）。多数层用门控线性注意力，每隔几层插一层分组查询 softmax 注意力。</div>
+        <div class="nl"><a class="cl" href="https://github.com/QwenLM/Qwen-VLA/blob/fa25ab1e69fd9d4318aa0fc5d3f2114a443f78d3/README.md?plain=1#L41" data-path="README.md" data-line="41">README.md:41</a><a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS2">§2.2</a></div>
+      </div>
+      <div class="nd core" style="left:270px;top:290px;width:250px">
+        <div class="nt">线性层 · 3.9M</div>
+        <div class="nb">VLM 隐状态 → DiT 通道维</div>
+      </div>
+      <div class="nd core" style="left:270px;top:380px;width:250px">
+        <div class="nt">动作投影 MLP · 4.9M</div>
+        <div class="nb">所有构型共用一个 MLP（Zero-Padding 到 d<sub>max</sub>），输出端只读前 d<sub>i</sub> 维</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS2">§5.2.2 投影消融</a></div>
+      </div>
+      <div class="nd core" style="left:560px;top:50px;width:240px;height:415px">
+        <div class="nt">DiT 动作专家 · ≈1.15B</div>
+        <div class="nb"><b>单流</b>：VLM 隐状态和噪声动作块拼成一条序列，做联合 self-attention。</div>
+        <div class="nb" style="margin-top:6px"><b>16 块</b> × 70.8M ≈ 1.13B</div>
+        <div class="nb">AdaLN 注入时间步 τ（时间步嵌入 2.8M，输出调制 4.7M）</div>
+        <div class="nb">多段 RoPE，与骨干的位置编码对齐</div>
+        <div class="nb" style="margin-top:6px">训练目标：预测速度 v<sub>θ</sub> ≈ Y<sub>1</sub> − Y<sub>0</sub>（条件流匹配）</div>
+        <div class="nb" style="margin-top:6px">τ 采样：T2A 用 Sigmoid-Normal（偏中间噪声），CPT / SFT 用 Beta</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS2">§2.2</a><a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS1">§5.2.1</a></div>
+      </div>
+
+      <!-- 插座 -->
+      <div class="nd out" style="left:840px;top:50px;width:240px">
+        <div class="nt">几步 Euler 积分</div>
+        <div class="nb">推理时从 τ=1 积到 τ=0，延迟低</div>
+      </div>
+      <div class="nd out" style="left:840px;top:127px;width:240px">
+        <div class="nt">动作 / 轨迹块 Y ∈ R<sup>H×K</sup></div>
+        <div class="nb">按构型只取前 c 通道。SFT 中操作 H=16 步，导航 8 个 waypoint</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S4.SS1">§4.1</a></div>
+      </div>
+      <div class="nd out" style="left:840px;top:250px;width:240px">
+        <div class="nt">机械臂 / 灵巧手 / 底盘</div>
+        <div class="nb">末端 Δ位姿、关节角、夹爪；导航 (Δx, Δy, Δθ)</div>
+      </div>
+      <div class="nd out" style="left:840px;top:322px;width:240px">
+        <div class="nt">文本回答</div>
+        <div class="nb">VQA、空间定位、动作描述</div>
+      </div>
+      <div class="nd out loss" style="left:840px;top:395px;width:240px">
+        <div class="nt">L = λ<sub>act</sub>L<sub>act</sub> + λ<sub>vl</sub>L<sub>vl</sub></div>
+        <div class="nb">L<sub>act</sub> 先按通道、再跨通道两级平均；SFT 中 λ<sub>vl</sub>=0.1，λ<sub>act</sub>=1.0</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS5">§2.5</a></div>
+      </div>
+
+      <!-- 四阶段 -->
+      <div class="nd stage" style="left:20px;top:565px;width:242px">
+        <div class="nt">I · T2A 文本到动作</div>
+        <div class="nb">冻结 VLM，只训 DiT。只给文字 + 构型提示，<b>不给图像</b>。约 2000 步。</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S3.SS1">§3.1</a></div>
+      </div>
+      <div class="nd stage" style="left:290px;top:565px;width:242px">
+        <div class="nt">II · CPT 续训 → Base</div>
+        <div class="nb">全部解冻。机器人操作轨迹（真机 + 仿真）占 74.2%，再混入导航、人类、自产仿真、VL 数据。</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S3.SS2">§3.2 数据</a></div>
+      </div>
+      <div class="nd stage" style="left:560px;top:565px;width:242px">
+        <div class="nt">III · SFT 两路</div>
+        <div class="nb">多任务 SFT（VQA + 定位 + 操作 + 导航）；ALOHA 真机遥操作 SFT。</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S4.SS1">§4.1</a></div>
+      </div>
+      <div class="nd stage" style="left:830px;top:565px;width:250px">
+        <div class="nt">IV · RL → Instruct</div>
+        <div class="nb">只在 SimplerEnv。PPO + GAE，奖励 R∈{0,1}。</div>
+        <div class="nl"><a class="cl" href="https://github.com/QwenLM/Qwen-VLA/blob/fa25ab1e69fd9d4318aa0fc5d3f2114a443f78d3/README.md?plain=1#L53" data-path="README.md" data-line="53">README.md:53</a></div>
+      </div>
+
+      <!-- RL 展开 -->
+      <div class="nd rlb" style="left:20px;top:690px;width:252px">
+        <div class="nt">rollout</div>
+        <div class="nb">128 个并行环境；每轮 8 × 128 步 = 8192 个动作块（H=16）。采样温度 1.0，评测 0.6。</div>
+        <div class="nl"><a class="pl" href="https://arxiv.org/html/2605.30280v2#S4.SS2">§4.2</a></div>
+      </div>
+      <div class="nd rlb" style="left:290px;top:690px;width:252px">
+        <div class="nt">ODE → SDE 算 log π</div>
+        <div class="nb">每个 Euler 步加噪成高斯；随机挑一步重算。</div>
+        <div class="nl"><a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/models/embodiment/openpi/sampling/rl_sampler.py#L56" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/models/embodiment/openpi/sampling/rl_sampler.py" data-line="56">flow_sde:56</a><a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/models/embodiment/openpi/sampling/rl_sampler.py#L90" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/models/embodiment/openpi/sampling/rl_sampler.py" data-line="90">gaussian_logprob:90</a></div>
+      </div>
+      <div class="nd rlb" style="left:560px;top:690px;width:242px">
+        <div class="nt">价值头</div>
+        <div class="nb">VLM 隐状态 mean-pool + 线性层；输入 stop-gradient；学习率 1e-4（actor 5e-6）。</div>
+        <div class="nl"><a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/models/embodiment/openpi/sampling/rl_sampler.py#L121" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/models/embodiment/openpi/sampling/rl_sampler.py" data-line="121">value_from_prefix:121</a></div>
+      </div>
+      <div class="nd rlb" style="left:830px;top:690px;width:250px">
+        <div class="nt">GAE + PPO 裁剪</div>
+        <div class="nb">γ=0.99，λ=0.95，ε=0.2，每批 4 个 epoch，c<sub>v</sub>=1。</div>
+        <div class="nl"><a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/algorithms/advantages.py#L25" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/algorithms/advantages.py" data-line="25">gae:25</a><a class="cl rl" href="https://github.com/RLinf/RLinf/blob/c70606f08cdca259b8dec03d4430926b5b8fac9d/rlinf/algorithms/losses.py#L179" data-repo="RLinf/RLinf" data-commit="c70606f08cdca259b8dec03d4430926b5b8fac9d" data-path="rlinf/algorithms/losses.py" data-line="179">compute_ppo_actor_loss:179</a></div>
+      </div>
+    </div>
+    </div>
+    <p class="dg-legend" style="margin:0 0 12px">芯片说明：<a class="pl" href="https://arxiv.org/abs/2605.30280">¶</a> 链到论文对应小节；实线 <code>⌗</code> 链到 Qwen-VLA 仓库 README（commit <code>fa25ab1</code>，代码未开源）；虚线 <code>⌗</code> 链到 RLinf（commit <code>c70606f</code>）里 openpi 版的同类实现，用来对照思路，不是 Qwen-VLA 自己的代码。</p>
+  </section>
+
   <section>
     <h2>疑问与风险</h2>
     <ul>
@@ -403,22 +581,18 @@
   </section>
 
 
-<div class="reading-review" id="reading-review" role="note" aria-label="读后思考与练习">
-  <strong>读后思考 · 练习题</strong>
-  <p>合上页面先自己作答，再展开对照。</p>
-  <details class="reading-answers" id="reading-answers">
-    <summary>开头问题的参考答案</summary>
-    <ol>
-        <li><p><b>Qwen-VLA 想把哪些“专用模型”统一起来？统一成什么形式？</b></p><p>操作、导航、轨迹预测、人类自我中心动作等，统一成 p(y | o, x, e, z)：以视觉、指令、构型描述和任务类型为条件，预测未来 H 步动作或轨迹。 <a class="reading-goto" href="#rq-1">回到原文 ↑</a></p></li>
-        <li><p><b>四阶段训练的第一阶段 T2A 做什么？为什么刻意不给图像？</b></p><p>冻结 VLM，只训 DiT，输入只有文本和构型提示，先学“语言 → 动作”的解压器。给图像反而掉 2.9pp，因为模型会走视觉捷径，稀释语言-动作映射。 <a class="reading-goto" href="#rq-2">回到原文 ↑</a></p></li>
-        <li><p><b>不同机器人的动作维度不同，怎么用一套 DiT 处理？</b></p><p>把动作统一成 H×K 张量，短动作右补零，再用二值掩码挡住补零位，不参与梯度。 <a class="reading-goto" href="#rq-3">回到原文 ↑</a></p></li>
-    </ol>
-  </details>
-  <ol class="reading-ex">
-    <li><p>T2A 阶段数据配比怎么选最好？</p><details><summary>看答案</summary><p>20% 合成 + 80% 真实最优（71.1%），比不做 T2A（60.9%）高 10.2pp，纯合成或纯真实都更差。</p></details></li>
-    <li><p>什么是“压缩—解压”训练视角？</p><details><summary>看答案</summary><p>语言指令只有几个 token，是任务意图的紧凑编码；对应动作却有上百个数。先学语言到动作的解压，再接地视觉，训练更稳更省。</p></details></li>
-    <li><p>embodiment-aware prompt 起什么作用？</p><details><summary>看答案</summary><p>用固定句式文本描述机器人构型（臂数、控制方式等），让同一模型知道当前在控制哪种机器人。</p></details></li>
-    <li><p>思考：联合训练有什么代价？</p><details><summary>看答案</summary><p>动作导向的训练会让部分纯视觉语言和导航评测轻微回退，多目标之间如何平衡仍是开放问题。</p></details></li>
+<div class="reading-review" id="reading-review" role="note" aria-label="读完做几道题">
+  <strong id="s-quiz">读完做几道题</strong>
+  <p>题目考的是“换个设定会怎样”，先自己想，再展开对照。</p>
+  <ol class="quiz">
+    <li><p>同一个 batch 里有 WidowX（7 维）和 ALOHA（14 维）的样本。如果损失直接对整个 H×K 张量取平均（补零位也算进去），会出什么问题？</p><details><summary>看答案</summary><div>两个问题。① 补零位的目标是 0，模型在这些位置的输出也会被拉向 0，产生和任务无关的梯度。② 用通道少的构型，有效误差会被大量补零位稀释，等于自动降权。论文先用掩码 M 排除补零位和超出块长的时间步，再“先按通道平均、再跨通道平均”，让每个控制维度的权重一样。 <a href="#a2">回到 Q2</a> <a class="pl" href="https://arxiv.org/html/2605.30280v2#S2.SS5">§2.5</a></div></details></li>
+    <li><p>把 T2A 从 2000 步加到 40000 步，下游 SFT 成功率会怎样？为什么？</p><details><summary>看答案</summary><div>从 71.1% 掉到 60.4%，和不做 T2A（60.9%）差不多。语言到动作的映射维度比完整的视觉-语言-动作空间低得多，几千步就学够了。继续训会开始记住 T2A 语料里的具体轨迹，留给 CPT 的可塑性变少。4000 步（67.5%）和 10000 步（67.2%）还算平稳。 <a href="#a3">回到 Q3</a></div></details></li>
+    <li><p>T2A 用 Sigmoid-Normal 采样时间步 τ，SFT 用 Beta。两个阶段都用 Beta 会怎样？为什么 T2A 更适合把采样集中在中间噪声？</p><details><summary>看答案</summary><div>都用 Beta 只有 59.4%，是所有组合里最差的；只把 T2A 换成 Beta 是 65.4%（−5.7pp），只把 SFT 换成 Sigmoid-Normal 是 62.8%（−8.3pp）。T2A 阶段没有图像特征帮忙去噪，作者认为中间噪声水平的信噪比最适合学“语言 → 动作”的映射；有了骨干的丰富条件后，Beta 更省样本。这是作者的假设加消融结果，没有更深的理论证明。 <a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS1">§5.2.1</a></div></details></li>
+    <li><p>RL 阶段的价值头如果<strong>不</strong>对 VLM 隐状态做 stop-gradient，可能出什么问题？</p><details><summary>看答案</summary><div>价值回归的梯度会一路传回预训练好的 4B 骨干。RL 初期价值估计很不准，这些噪声梯度会改写骨干里的视觉语言表征，伤害所有任务共用的那部分能力。论文的做法是：价值头只是一个 mean-pool + 线性层，输入截断梯度，再给它 1e-4 的独立学习率（actor 的 20 倍），让价值头快速收敛，策略本身保守更新。 <a href="#rq-2">回到训练一节</a></div></details></li>
+    <li><p>PPO 算重要性比时，每条 rollout 只随机挑一个去噪步来算 log-prob。这样做省了什么？可能付出什么代价？</p><details><summary>看答案</summary><div>省的是计算：重算时只需要多一次 DiT 前向，不用把所有 Euler 步都重跑。代价（这一条是推断，论文没有消融）：单步 log-prob 只是整条去噪链概率的一个随机切片，比值估计的方差更大，可能需要更大的 batch 或更保守的裁剪。 <a href="#a5">回到 Q5</a></div></details></li>
+    <li><p>Table 11 里 RL 后 RoboTwin-Easy 从 86.3 降到 86.1。能不能说“RL 损害了双臂操作”？同理，LIBERO +0.1 能不能说 RL 有迁移效果？</p><details><summary>看答案</summary><div>都不能。论文只报了单次结果，没给方差，0.1–0.2pp 在评测噪声范围内。能下的结论是“RL 没有造成灾难性遗忘”。真正有信息量的是训练环境内的 +2.9pp，以及 RoboCasa +0.7、DOMINO SR +0.9 这类稍大一些的变化。 <a href="#a6">回到 Q6</a></div></details></li>
+    <li><p>要把 Qwen-VLA 部署到一台训练时没见过的双臂机器人上，按论文的设计需要改什么？什么情况下这样做可能不灵？</p><details><summary>看答案</summary><div>按设计只需要改构型提示：写上这台机器人的臂型、控制频率和动作块长度，VLM 和 DiT 都不动，也不加输出头。可能不灵的情况（推断，论文没有测完全陌生的构型）：新机器人的动作语义（比如关节顺序、坐标系、归一化范围）和训练时任何一种构型都不像。构型提示只是一段文本，模型只能在见过的构型之间“插值”，提示里写不出来的控制约定它也学不到。 <a href="#rq-3">回到可复用设计</a></div></details></li>
+    <li><p>为什么 VL 共训在 LIBERO、Simpler 上几乎没变化，在 RoboCasa（+4.9pp）和 RoboTwin（+4.6pp）上却有明显提升？</p><details><summary>看答案</summary><div>LIBERO 和 Simpler 场景简单、物体少，瓶颈不在“认得对不对”。RoboCasa 是杂乱厨房里的全身控制，RoboTwin 物体和指令组合多，需要细粒度识别和解析组合指令，这正是 VQA、定位、描述数据能补的能力。结论：VL 数据不和动作数据打架，在需要语义理解的任务上还有帮助。 <a class="pl" href="https://arxiv.org/html/2605.30280v2#S5.SS2.SSS2">§5.2.2</a></div></details></li>
   </ol>
 </div>
   <aside class="concept-related" aria-label="相关概念">
@@ -436,6 +610,7 @@
     <a href="index.html">返回知识库 →</a>
   </footer>
 </div>
+<script src="assets/kb-editor.js" data-repo="QwenLM/Qwen-VLA" data-commit="fa25ab1e69fd9d4318aa0fc5d3f2114a443f78d3" data-db="kb-qwen-vla"></script>
 <script src="nav.js"></script>
 </body>
 </html>
