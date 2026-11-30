@@ -33,6 +33,7 @@
         { t: 'RoboTrack：机器人视频点跟踪的考卷与练习册', h: 'RoboTrack-论文解读.html' },
         { t: 'ACT 动作分块 Transformer · LeRobot 全图解', h: 'LeRobot-ACT-算法详解.html' },
         { t: 'DAgger 数据聚合 · 论文算法与 LeRobot 实现', h: 'DAgger-算法详解.html' },
+        { t: 'DART 噪声注入模仿学习', h: 'DART-噪声注入模仿学习-论文解读.html' },
         { t: 'HIL-SERL 人在环真机强化学习 · 论文与 LeRobot 实现', h: 'HIL-SERL-算法详解.html' },
         { t: 'DETR 目标检测 Transformer · ACT 的母体', h: 'DETR-算法详解.html' },
         { t: 'OpenVLA vs π 系列：动作怎么生成', h: 'OpenVLA-vs-pi系列-对比.html' },
