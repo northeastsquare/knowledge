@@ -181,6 +181,11 @@ footer{margin-top:64px;font-size:13px;color:var(--ink-3)}
 <li>第一版仿真数据为什么一点用都没有？后来改了哪两处？<a class="go" href="#a5">→ 答案</a></li>
 <li>RoboTracker 和 AllTracker 比，改了模型、损失还是数据？<a class="go" href="#a6">→ 答案</a></li>
 <li>拿到 RoboTracker，输入什么、输出什么？在机械臂上怎么用？<a class="go" href="#s7x">→ 07+ 节</a></li>
+<li>δ<sub>avg</sub> 66.1 是什么意思？是像素、毫米，还是百分比？<a class="go" href="#a8">→ 答案</a></li>
+<li>腕部相机里墙和地板也会动，为什么还不在背景上采点？“底座上的点”又是什么？<a class="go" href="#a9">→ 答案</a></li>
+<li>训练用的是仿真还是真机视频？作者为什么要这么做？<a class="go" href="#a10">→ 答案</a></li>
+<li>AllTracker 从哪来，原本怎么训？跟踪这么多点，速度怎么样？<a class="go" href="#a11">→ 答案</a></li>
+<li>要跟踪的点从哪来？要人工点吗？<a class="go" href="#a7">→ 答案</a></li>
 </ol>
 
 <h3 id="s0-abbr">缩写和名字</h3>
@@ -307,6 +312,19 @@ footer{margin-top:64px;font-size:13px;color:var(--ink-3)}
 <p>每个片段算一组分，再对 307 个片段求平均，不是对所有点混在一起平均（<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/evaluate.py#L63" target="_blank" rel="noreferrer" data-path="robotrack/evaluate.py" data-line="63">evaluate.py:63</a>）。所以短片段和长片段权重一样。</p>
 <div class="ans" id="a3"><b class="q">Q3 答</b>对每个阈值 δ 算 Jaccard = TP / (真值可见帧数 + FP)，五个阈值再平均。点被挡住时你还说“看得见”，这一帧就算进 FP，分母变大，分数下降。所以 AJ 同时考位置和可见性，比只看位置的 &lt;δ<sub>avg</sub> 更严。</div>
 
+<div class="ans" id="a8"><b class="q">Q8 答</b>δ<sub>avg</sub> 是一个<b>百分比</b>，不是距离。66.1 的意思是：按 5 条像素线打分，平均 66.1% 的可见帧“跟得够准”。
+<ol style="margin:6px 0 4px 18px;padding:0">
+<li>只看真值“看得见”的帧。</li>
+<li>预测和真值坐标都缩放到 256×256（<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/metrics.py#L28" target="_blank" rel="noreferrer" data-path="robotrack/metrics.py" data-line="28">metrics.py:28</a>）。</li>
+<li>每帧算误差 ‖p̂<sub>t</sub> − p<sub>t</sub>‖（像素）。</li>
+<li>5 条线 δ ∈ {1, 2, 4, 8, 16}（<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/metrics.py#L8" target="_blank" rel="noreferrer" data-path="robotrack/metrics.py" data-line="8">metrics.py:8</a>）：每条线算“误差 &lt; δ 的帧 / 可见帧总数”。</li>
+<li>5 个比例平均，乘 100。</li>
+</ol>
+<p style="margin:4px 0">$$\delta_{avg} = 100 \times \frac{1}{5}\sum_{\delta \in \{1,2,4,8,16\}} \frac{\#\{t:\ v_t=1,\ \lVert \hat p_t - p_t\rVert \lt \delta\}}{\#\{t:\ v_t=1\}}$$</p>
+<p style="margin:4px 0"><b>小例子</b>：4 个可见帧，误差 0.5、3、6、20 像素。δ=1：1/4；δ=2：1/4；δ=4：2/4；δ=8：3/4；δ=16：3/4。平均 = (25+25+50+75+75)/5 = <b>50.0</b>。</p>
+<p style="margin:4px 0">小数点是比例的小数，<b>换算不出毫米</b>：像素是在 256×256 上量的（256 上 1 像素 ≈ 512 宽原图上 2 像素）；不含深度和相机距离；又是 5 条线的平均，说不出“平均差几像素”。要毫米误差，得在机械臂上实测，比如移液枪尖离瓶口多远。</p>
+<p style="margin:4px 0">δ<sub>avg</sub> 只管位置；AJ 还管“看不看得见”，所以同一模型 AJ 一般更低。AllTracker 论文里“实时 62.6 vs 正常 66.1”没写是哪个数据集（<a class="pl" href="https://arxiv.org/abs/2506.07310" target="_blank" rel="noreferrer">AllTracker §4.1</a>）。</p></div>
+
 <h3>评测时模型怎么跑</h3>
 <table>
 <tr><th></th><th>RoboTracker / AllTracker</th><th>RoboTracker-Warp / CoWTracker</th></tr>
@@ -400,6 +418,14 @@ footer{margin-top:64px;font-size:13px;color:var(--ink-3)}
 <p>顺带发现：Kubric 在手腕视角上也有同样的偏差。这大概解释了为什么只用 Kubric 应付不了机器人操作里多变的视角。</p>
 <p>v2 对应代码里的 <code>trackable_body_ids</code>（机器人 + 自由物体），v3 对应 <code>--exclude-robot-links base fr3_link0</code> 和第 04 节第 4 步的换点逻辑。</p>
 <div class="ans" id="a5"><b class="q">Q5 答</b>第一版到处采点，固定相机拍到的大多是不动的墙和地板，点几乎不移动，和真机视频的运动分布差太远。第一处修改：只在机器人和可动物体上采点。第二处：底座和安装台也不动，把落在那里的点换到机械臂会动的连杆上。两处都改完，第三人称视角的运动分布也对上了。</div>
+<div class="ans" id="a9"><b class="q">Q9 答</b>对，腕部相机跟着手走，墙和地板在画面里也会动。每回合有两个相机：
+<div class="tscroll"><table>
+<tr><th>相机</th><th>装在哪</th><th>墙、地板在画面里</th></tr>
+<tr><td>腕部</td><td>手腕上</td><td>会动</td></tr>
+<tr><td>第三人称</td><td>底座上</td><td>几乎不动</td></tr>
+</table></div>
+<p style="margin:4px 0">v1 的毛病出在第三人称视角：大多数点不动。v2 起两个视角都只在机器人和被抓物体上采点，目的是对上考卷：标注员专挑会动、会被挡的点，基本都在臂和物体上。背景点的轨迹并不错，只是考卷不考。论文没单独试“腕部视角保留背景点”，有没有用不知道。</p>
+<p style="margin:4px 0"><b>“底座上的点”</b>：v2 的“机器人”也包括不动的部位，即底座 <code>base</code>、第 0 节连杆 <code>fr3_link0</code> 和安装台。第三人称视角里这些点也一直不动。v3 随机挑 5000 点后，把落在 <code>base</code> / <code>fr3_link0</code> 上的点换成会动连杆上的点（第 04 节第 4 步）。</p></div>
 <p class="hint">来源：<a class="pl" href="https://allenai.org/blog/robotrack" target="_blank" rel="noreferrer">官方博客 · What makes good simulation data</a>。内容为转述。</p>
 
 <h2 id="s6"><span class="no">06</span>训练 RoboTracker：只换练习册</h2>
@@ -456,6 +482,33 @@ footer{margin-top:64px;font-size:13px;color:var(--ink-3)}
 <div class="ans" id="a6"><b class="q">Q6 答</b>只改了数据。RoboTracker 的结构、损失、优化方式都照搬 AllTracker，起点就是 AllTracker 发布的权重；变的是训练数据里掺了一半 RoboTrack-15M。RoboTracker-Warp 同理，只是 CoWTracker 没有官方训练代码，作者按 CoWTracker 论文和 CoTracker3 的损失自己写了一份。</div>
 <div class="box warn"><h4>只用 RoboTrack-15M 行不行</h4>
 <p style="margin:0">可以跑（<code>data=robotrack15m_only</code>），但 README 说在真机视频上分数比 50% 混合低。练习册只有“抓起一个物体”这一种动作，要和 Kubric 的各种运动混着用。</p></div>
+<div class="ans" id="a10"><b class="q">Q10 答</b><b>训练只用仿真，测试用真机。</b>起点是 AllTracker 权重，再在 50% Kubric + 50% RoboTrack-15M 上训 10k 步，两份都是合成数据；真机和人手视频（RoboTrack-Bench）只拿来考试。
+<p style="margin:4px 0">为什么这么做：</p>
+<ol style="margin:4px 0 4px 18px;padding:0">
+<li>主流跟踪器靠 Kubric 训，Kubric 是“物体被扔进场景”，几乎没有“手抓着东西走”。</li>
+<li>所以一到机器人视频就掉分：CoWTracker 在 RoboTAP 上 70.5，这里 63.9。</li>
+<li>真机视频要人逐帧描点，太贵。</li>
+<li>仿真器每帧都知道物体在哪，答案能直接算，不用人标。</li>
+<li>于是用仿真批量造“机械臂抓东西”的练习题。</li>
+</ol>
+<div class="tscroll"><table>
+<tr><th>比方</th><th>真实的东西</th></tr>
+<tr><td>学生</td><td>跟踪模型</td></tr>
+<tr><td>旧练习册</td><td>Kubric，题型不对</td></tr>
+<tr><td>新练习册</td><td>RoboTrack-15M，自动出题、自带答案</td></tr>
+<tr><td>期末考卷</td><td>RoboTrack-Bench，人标真机视频</td></tr>
+</table></div>
+<p style="margin:4px 0">学生不换脑子，只换练习册。题要出对（第 05 节），也不能只做新练习册（上面的提示框）。</p></div>
+
+<div class="ans" id="a11"><b class="q">Q11 答</b>RoboTracker 的起点是 AllTracker：Harley 等，ICCV 2025，约 1650 万参数。代码 <a class="pl" href="https://github.com/aharley/alltracker" target="_blank" rel="noreferrer">aharley/alltracker</a>（MIT），论文 <a class="pl" href="https://arxiv.org/abs/2506.07310" target="_blank" rel="noreferrer">arXiv 2506.07310</a>，权重在 <a class="pl" href="https://huggingface.co/aharley/alltracker/tree/main" target="_blank" rel="noreferrer">Hugging Face</a>。
+<div class="tscroll"><table>
+<tr><th>原版训练</th><th>数据</th><th>步数</th></tr>
+<tr><td>阶段 1</td><td>只用 Kubric</td><td>20 万</td></tr>
+<tr><td>阶段 2</td><td>点跟踪数据（Kubric 长片段、Dynamic Replica、PointOdyssey、由 Monkaa / Driving / Spring 改的轨迹）+ 光流数据（FlyingChairs、FlyingThings3D、AutoFlow、VIPER、TartanAir、KITTI、HD1K 等）</td><td>40 万</td></tr>
+</table></div>
+<p style="margin:4px 0">几乎全是合成数据，真实的只有街景（KITTI、HD1K），没有机械臂操作。光流 = 相邻两帧间每个像素挪了多少。</p>
+<p style="margin:4px 0"><b>特点</b>：把跟踪当成“从查询帧到每一帧的长程光流”来算；一次给出<b>所有像素</b>的轨迹；每次看 16 帧，步长 8 帧滑窗；在 40G A100 上能一次跟 768×1024 = 78.6 万个点。</p>
+<p style="margin:4px 0"><b>速度</b>：点数几乎不影响开销，因为每次前向本来就算全部像素。影响快慢的是帧数、分辨率和不同查询帧的个数（每个查询帧单独跑一次，见第 03 节“评测时模型怎么跑”）。论文说速度接近光流模型，具体吞吐只画在图 3；实时流式模式在 512×512 下 57.9 帧/秒，δ<sub>avg</sub> 从 66.1 降到 62.6。帧数参考：评测时超过 128 帧的视频按 100 帧一窗；移液实验每次约 16 帧（示教关键帧 + 最近 ≤14 帧 + 当前帧）。RoboTrack 论文没报移液每步花几秒。</p></div>
 
 <h2 id="s7"><span class="no">07</span>结果</h2>
 <h3>RoboTrack-Bench 总分</h3>
@@ -540,6 +593,22 @@ footer{margin-top:64px;font-size:13px;color:var(--ink-3)}
 </table>
 <div class="eg"><div class="t">小例子</div>
 <p style="margin:4px 0">输入 100 帧视频，在第 0 帧杯把上点一个点 (100, 200)。输出 100 行坐标，每行带一个可见概率。夹爪挡住杯把的那几帧，概率低于 0.6，就当“看不见”（<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/evaluate.py#L13" target="_blank" rel="noreferrer" data-path="robotrack/evaluate.py" data-line="13">evaluate.py:13</a>）。</p></div>
+
+<div class="ans" id="a7"><b class="q">Q7 答</b>模型不管点从哪来：给它像素坐标，它就跟。点只在开始时找一次，之后每帧由跟踪器带着走，不用再检测。
+<div class="tscroll"><table>
+<tr><th>场合</th><th>点从哪来</th><th>要人点吗</th></tr>
+<tr><td>考卷（评测）</td><td>标注员挑会动、会被挡的点</td><td>要</td></tr>
+<tr><td>练习册（训练）</td><td>仿真器每相机随机 5000 点</td><td>不要</td></tr>
+<tr><td>移液实验</td><td>SAM3 按文字（如“小瓶”）分割，掩码里的像素当点</td><td>不要</td></tr>
+</table></div>
+<div class="tscroll"><table>
+<tr><th>自己用时的取点方式</th><th>怎么来</th><th>适合</th></tr>
+<tr><td>人点</td><td>第一帧上鼠标点几下</td><td>先试一试</td></tr>
+<tr><td>文字分割</td><td>SAM3 抠出物体，在里面取点</td><td>物体能用一个词说清</td></tr>
+<tr><td>检测框</td><td>框里撒格点</td><td>已有检测模型</td></tr>
+<tr><td>示教关键帧</td><td>录示教时存一次掩码，以后复用</td><td>重复任务</td></tr>
+</table></div>
+<p style="margin:4px 0">吸盘放料盘：开始时 SAM3 抠出料盘、取点 → 跟踪器每帧给出位置 → 用深度升到 3D，算料盘挪了多少 → 机械臂按这个量修正（见 ④）。</p></div>
 
 <h3 id="s7x-2">② 在机器人上能做什么</h3>
 <table>
@@ -778,6 +847,8 @@ MLSPACES_LICENSE_POLICY=commercial_safe MUJOCO_GL=egl PYOPENGL_PLATFORM=egl \
 <details><summary>看答案</summary><div>RGB-Stacking 是仿真叠积木，它奖励“像仿真”的训练数据，不代表真机能力。考卷本身会影响排名，所以需要真机视频的考卷。见 <a href="#s2">第 02 节</a>。</div></details></li>
 <li><p>RoboTrack-15M 只有机械臂，为什么 RoboTracker-Warp 在人手视频（EgoVerse、Ego-Exo4D）上也涨分？RoboTracker 呢？</p>
 <details><summary>看答案</summary><div>练习册教的是“操作场景下的运动和遮挡”：东西被拿起、被挡住、视角在动，这些人手视频里也有。RoboTracker-Warp 在人手上涨了约 1.5，RoboTracker 在 EgoVerse 人手上反而略降（62.87 → 62.37），它的收益主要在机器人视频上。小模型吸收新数据的能力可能更有限。见 <a href="#s7">第 07 节</a>。</div></details></li>
+<li><p>一个点有 5 个可见帧，误差 0.8、1.5、3、10、30 像素（256×256 上）。δ<sub>avg</sub> 是多少？能说它“平均误差 X 毫米”吗？</p>
+<details><summary>看答案</summary><div>δ=1：1/5；δ=2：2/5；δ=4：3/5；δ=8：3/5；δ=16：4/5。平均 = (20+40+60+60+80)/5 = 52.0。这是合格率，换算不出毫米。见 <a href="#a8">Q8 答</a>，<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/metrics.py#L8" target="_blank" rel="noreferrer" data-path="robotrack/metrics.py" data-line="8">metrics.py:8</a>。</div></details></li>
 <li><p>置信度损失的目标为什么是“误差 ≤ 12 像素”，而不是直接用“看得见”？</p>
 <details><summary>看答案</summary><div>可见性只说点露没露脸。置信度说的是“我给的坐标靠不靠谱”。评测用 vis × conf ≥ 0.6 判可见，误差大的点 conf 低，会被当成看不见，不进 FP，AJ 反而更高。<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/alltracker/loss.py#L147" target="_blank" rel="noreferrer" data-path="robotrack/alltracker/loss.py" data-line="147">loss.py:147</a><a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/evaluate.py#L31" target="_blank" rel="noreferrer" data-path="robotrack/evaluate.py" data-line="31">evaluate.py:31</a></div></details></li>
 </ol>
