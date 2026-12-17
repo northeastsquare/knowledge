@@ -116,7 +116,7 @@ body.editing .dg .nd{outline:1px dashed var(--amber)}
      · 代码：π1 没有开源。架构图里的代码芯片都指向 π0 的开源实现 openpi（固定 commit 175f89c），只用来对照"π 家原来是怎么做的"，
      例如 <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L340" data-path="src/openpi/models/gemma.py" data-line="340">gemma.py:340</a></p>
 </header>
-<p class="note">本页内容依据官方博客正文（2026-12-17 读取）。有三点博客没写，来自转述论文的 <a href="https://www.unite.ai/pi-1-puts-robot-actions-at-the-center-of-foundation-model-training/">Unite.AI 报道</a>，论文 PDF 当时被限流（HTTP 429），没能核对原文：主干从 Qwen3 8B 纯文本模型起步、视觉编码器从零训练、预训练数据含第一人称人类视频。页内用 ※ 标出。数据配比、各专家参数量、优势标签怎么二值化等细节，本页不猜。</p>
+<p class="note">本页依据官方博客和论文 PDF（共 33 页，2026-12-17 读）。引用论文时写节号，如 §3.3。论文没给数据配比和各专家的参数量，本页不猜。</p>
 
 <h2 id="s0"><span class="no">00</span>带着问题读</h2>
 <ol class="qs">
@@ -138,73 +138,120 @@ body.editing .dg .nd{outline:1px dashed var(--amber)}
 <p>打个比方：这像一个成年后才学外语的人，脑子里先用母语想，再翻译成外语。π1 想做的是从小双语长大的孩子：看图、读字、做动作从一开始就一起学，动作本身就会影响它怎么看世界、怎么理解物体。PI 的原话是：动作本身就是一种知识来源。</p>
 <table>
   <tr><th></th><th>π0 / π0.5 / π0.7</th><th>π1</th></tr>
-  <tr><td>起点</td><td>现成的图文模型（VLM）</td><td>Qwen3 8B 纯文本语言模型 + 从零训练的视觉编码器 ※</td></tr>
+  <tr><td>起点</td><td>现成的图文模型（VLM）</td><td>Qwen3 8B 纯文本语言模型 + 从零训练的视觉编码器</td></tr>
   <tr><td>动作何时进来</td><td>图文模型训完以后再接上</td><td>预训练时就和图像、视频、文字一起训</td></tr>
-  <tr><td>预训练数据</td><td>网络图文 + 机器人数据</td><td>网络数据 + 第一人称人类视频 + 机器人数据 ※</td></tr>
+  <tr><td>预训练数据</td><td>网络图文 + 机器人数据</td><td>网络数据 + 第一人称人类视频 + 机器人数据</td></tr>
 </table>
-<div class="ans" id="a1"><b>Q1 答</b>：最大的不同是训练顺序。π0 系列是"先有图文模型，再接动作"。π1 把动作当成和图像、视频、文字平级的一种输入输出，在预训练阶段就一起学，PI 叫它 action-native multi-modal pre-training（动作原生多模态预训练）。据报道 ※，它的主干只从一个纯文本的 Qwen3 8B 起步，视觉编码器从零训，所以"怎么看"也是和动作一起学出来的。</div>
+<h3>视觉编码器从零训，而且一开始就学动作（§3.1）</h3>
+<p>结构是 ViT-g/16，用 NaViT 的打包方式处理不同分辨率的图。一般的 ViT 只用图文对比和看图说话两种目标来训。π1 也用这两种，另外加了三类跟机器人有关的目标：</p>
+<table>
+  <tr><th>加的目标</th><th>具体是什么</th><th>想让编码器学会</th></tr>
+  <tr><td>动作监督</td><td>L1 动作预测损失 + 动作对比损失</td><td>画面里哪些东西跟"怎么动"有关</td></tr>
+  <tr><td>物体定位</td><td>把框和关键点坐标当成文字描述的一部分来预测</td><td>东西具体在哪</td></tr>
+  <tr><td>稠密预测</td><td>单独的输出头预测深度、表面法向、分割掩码</td><td>形状、远近、边界</td></tr>
+</table>
+<h3>输入长什么样（§3、§3.2）</h3>
+<p>π1 读入一串交错的序列：文字 l、图像或视频 I、本体状态 s；输出文字 l′（推理）、动作块 a′（T 步 × d 维，关节空间或末端空间都行）和视频 I′。</p>
+<p>视觉记忆用滑动窗口注意力：每一步看当前多相机画面 + 之前 5 帧（每秒 1 帧）。指令、元数据和优势条件整段任务都一直可见。推理时新画面进缓存、最老的一帧被挤出去，所以每一步的计算量不随任务变长而增加。更长的记忆靠文字，见 <a href="#s4">§04</a>。</p>
+<div class="ans" id="a1"><b>Q1 答</b>：最大的不同是训练顺序。π0 系列是"先有图文模型，再接动作"。π1 把动作当成和图像、视频、文字平级的一种输入输出，在预训练阶段就一起学，PI 叫它 action-native multi-modal pre-training（动作原生多模态预训练）。它的主干只从一个纯文本的 Qwen3 8B 起步，视觉编码器从零训，所以"怎么看"也是和动作一起学出来的。</div>
 
 <h2 id="s3"><span class="no">03</span>三个专家</h2>
-<p>π1 是一个 Mixture of Transformers（多套权重的 Transformer，下面叫 MoT）。意思是：所有 token 在同一个注意力里互相看，但不同种类的 token 用不同的一套权重。π0 其实已经是这种结构，只有两套权重：图文主干一套，动作专家一套，见 openpi 的
+<p>π1 的三块各有一套权重。生成专家和价值专家都去读理解主干的 KV 缓存（主干算好的注意力键值），论文说这"类似 Mixture-of-Transformers"（多套权重的 Transformer，下面叫 MoT）。π0 已经是这种结构，只是只有两套权重：图文主干一套，动作专家一套，见 openpi 的
 <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L343" data-path="src/openpi/models/gemma.py" data-line="343">gemma.py:343</a>
-（<code>configs: Sequence[Config]  # list of configs, one for each expert</code>）。π1 变成三套：</p>
+（<code>configs: Sequence[Config]  # list of configs, one for each expert</code>）。π1 有三套：</p>
 <table>
-  <tr><th>专家</th><th>做什么</th><th>π 家以前有没有</th></tr>
-  <tr><td>理解主干（8B）</td><td>看图、读指令、写计划和推理文字</td><td>有，以前是现成 VLM</td></tr>
-  <tr><td>生成专家</td><td>用 flow matching 同时生成<b>连续动作</b>和<b>未来视频帧</b></td><td>以前只生成动作</td></tr>
-  <tr><td>价值专家</td><td>预测价值函数 V 和 Q 函数，给动作打分</td><td>π*0.6 有单独的价值模型，π1 把它并进同一个 MoT</td></tr>
+  <tr><th>专家</th><th>做什么</th><th>和 π 家以前比</th></tr>
+  <tr><td>理解主干（8B）</td><td>看图、读指令、写计划和推理文字</td><td>以前是现成 VLM，现在是自己训的"动作原生 VLM"</td></tr>
+  <tr><td>生成专家</td><td>用 flow matching 生成<b>连续动作块</b>；训练时还生成<b>未来视频潜变量</b></td><td>以前只生成动作；现在从零训，动作和视频放在同一条序列里</td></tr>
+  <tr><td>价值专家</td><td>学分布式的 V 和 Q，算出优势</td><td>π*0.6 的价值模型单独训，π1 和策略同时训</td></tr>
 </table>
-<p>生成专家里的 flow matching 和 π0 是同一类方法：训练时把真动作和噪声混一下，让网络预测"从噪声指向真动作的方向"。π0 的写法在
+<p class="note">训练时主干还要额外预测离散化的动作 token（图 3）。三类生成任务都按"知识隔离"（KI）来训：专家读主干的 KV 缓存，但梯度不回传进主干。本库的 <a href="KI-知识隔离-论文解读.html">知识隔离页</a> 讲过这个方法。</p>
+
+<h3>生成专家：动作和未来视频一起学（§3.3）</h3>
+<p>动作部分的 flow matching 和 π0 一样，直接在动作空间里做：训练时把真动作和噪声混一下，让网络预测"从噪声指向真动作的方向"。π0 的写法在
 <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L199" data-path="src/openpi/models/pi0.py" data-line="199">pi0.py:199</a>
 （<code>x_t = t·noise + (1−t)·actions</code>）到
 <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L214" data-path="src/openpi/models/pi0.py" data-line="214">pi0.py:214</a>
-（预测速度和目标速度做均方误差）。π1 让同一个专家也去生成未来的画面。博客说，预测未来视频能给"什么时候碰到了、物体怎么动、任务进展到哪"提供很密的监督信号。这个思路和本库的 <a href="FastWAM-论文解读.html">FastWAM</a> 相近。</p>
-<p>价值专家给每段动作打一个"好不好"的分。训练时，这个分被转成"优势"标签贴在样本上，让模型分得清好示范和差示范；用的时候只要求它出"好"的动作。这是 <a href="pi0.6-论文解读.html">π*0.6 的 RECAP</a> 的新版本。提示里还能写质量和速度的元数据，这一点延续了 <a href="pi0.7-论文解读.html">π0.7</a>。</p>
-<div class="ans" id="a2"><b>Q2 答</b>：三块。① 理解主干（8B）：看、读、推理、写计划。② 生成专家：flow matching，同时出动作块和未来视频帧。③ 价值专家：出 V 和 Q，转成优势标签，让策略能从不完美的示范和机器人自己的尝试里学到"哪种做法更好"。三块在一个 MoT 里，共享注意力、各用各的权重。</div>
-
-<h2 id="s4"><span class="no">04</span>运行时：两层推理再出动作</h2>
-<p>π1 出动作之前先"想"，而且分两层想。下面是博客里封箱任务的真实输出（节选）：</p>
-<div class="chain"><i>指令</i>  把黄色警示胶带和蓝色胶带平放进右边的高箱子，再折箱盖封箱
-  ↓
-<i>任务层</i>  …黄色胶带已平放在箱内蓝色胶带上面。…所以下一步我要把箱盖往下折。
-  ↓
-<i>动作层</i>  …黄色胶带要离开工作台、朝箱口移动，并保持被夹住。左手应向上移动…夹爪保持闭合…
-  ↓
-<i>生成专家</i>  关节角 · 夹爪指令 · 底盘速度（一段动作块）</div>
+（预测的速度和目标速度做均方误差）。</p>
+<p>视频部分不直接生成像素。先用一个冻结的视频 VAE（变分自编码器）把未来画面压成潜变量，再对潜变量做 flow matching。动作和视频在同一次前向里一起训，有四个细节：</p>
 <table>
-  <tr><th>层</th><th>输入</th><th>输出</th><th>频率</th></tr>
-  <tr><td>任务层推理</td><td>指令 + 当前画面 + 已有计划和记忆</td><td>计划、每步进度、相关物体及其状态的文字记忆、下一个子目标</td><td>慢</td></tr>
-  <tr><td>动作层推理</td><td>子目标 + 当前画面</td><td>一句话描述接下来几秒怎么动</td><td>较快</td></tr>
-  <tr><td>动作生成</td><td>最新的推理文字 + 画面 + 状态</td><td>连续动作</td><td>最快，异步</td></tr>
+  <tr><th>细节</th><th>怎么做</th><th>为什么</th></tr>
+  <tr><td>不对称注意力掩码</td><td>带噪的视频 token 能看动作 token，动作 token 看不到视频</td><td>动作预测不依赖视频，<b>推理时就不用生成视频</b>，省时间</td></tr>
+  <tr><td>两套噪声日程</td><td>动作用 π0 的 Beta 分布日程；视频用偏向高噪声的日程</td><td>逼模型从当前画面和动作去"想"场景会怎么变，而不是把几乎干净的画面修一修</td></tr>
+  <tr><td>共享时间投影</td><td>一个时间投影加到每层 RMSNorm 上，每层再加一个初始为 0 的偏移</td><td>动作和视频的噪声水平不同，这样不用每层各配一套投影</td></tr>
+  <tr><td>辅助损失</td><td>video self-flow</td><td>让带噪的视频表示保留语义结构</td></tr>
 </table>
-<p>"异步"的意思是：动作生成不停下来等推理。推理在后台更新，动作每次用手头最新的那条推理结果。这样手不会因为"脑子在想"而卡住。</p>
-<div class="ans" id="a3"><b>Q3 答</b>：指令 → 任务层：维护计划、记住做过什么和物体现在的状态、选出下一个子目标（如"把铅笔放进抽屉"）→ 动作层：把子目标写成一句具体动作描述（如"右手前伸去抓铅笔"）→ 生成专家：按这句话出关节角、夹爪和底盘速度。三层频率不同，动作生成异步读取最新推理结果。去掉推理以后，长任务每小时完成数从 9.8 降到 6.5（见 <a href="#s6">消融</a>）。</div>
+<p>π0.5 在 openpi 里也是用时间嵌入去调制 RMSNorm（adaRMS），见
+<a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L161" data-path="src/openpi/models/pi0.py" data-line="161">pi0.py:161</a>
+到 <code>adarms_cond = time_emb</code>。预测未来视频给"什么时候碰到了、物体怎么动、任务进展到哪"提供了很密的监督信号。这个思路和本库的 <a href="FastWAM-论文解读.html">FastWAM</a> 相同：训练时做梦，用时不做。</p>
 
-<h2 id="s5"><span class="no">05</span>"能连续干多久"怎么量</h2>
+<h3>价值专家：优势从"好/坏"变成 0 到 1 的分位数（§3.4）</h3>
+<p>思路沿用 <a href="pi0.6-论文解读.html">π*0.6 的 RECAP</a>：给策略一个条件，告诉它"这段动作在这个情况下有多好"。和 π*0.6 不同的有三点：</p>
+<table>
+  <tr><th></th><th>π*0.6 RECAP</th><th>π1</th></tr>
+  <tr><td>优势怎么表示</td><td>二值：好 / 不好</td><td>连续分位数 q ∈ [0, 1]：这个动作在同一情况下比多少比例的其他动作好</td></tr>
+  <tr><td>学什么价值</td><td>价值函数 V</td><td>V 和 Q 一起学，用分布式 TD 损失；算动作的分位数需要 Q</td></tr>
+  <tr><td>何时训</td><td>单独一个阶段</td><td>和策略同时训，挂在同一个主干上，省掉一遍主干的计算</td></tr>
+</table>
+<p>小例子：同一个画面下，数据里有 10 种抓法。Q 给每种打分，某种抓法比其中 9 种好，它的 q 就约是 0.9。训练时把 q 当条件喂进去。用的时候把 q 设得接近 1，就是"只出最好的那种"；设成 q = 0，就退回普通的行为克隆。提示里还能写质量和速度的元数据，这一点延续了 <a href="pi0.7-论文解读.html">π0.7</a>。</p>
+<div class="ans" id="a2"><b>Q2 答</b>：三块。① 理解主干（8B）：看、读、推理、写计划，训练时还预测离散动作 token。② 生成专家：从零训，用 flow matching 出连续动作块；训练时还预测未来视频潜变量，但掩码让动作看不到视频，推理时不生成视频。③ 价值专家：和策略同时学分布式的 V 和 Q，算出连续的优势分位数 q，当作策略的条件。两个专家都读主干的 KV 缓存，梯度不回传进主干（知识隔离）。</div>
+
+<h2 id="s4"><span class="no">04</span>运行时：两层推理再出动作（§3.5）</h2>
+<p>π1 出动作之前先"想"，而且分两层想。下面是论文图 4 的整理桌面示例（"把蓝绿色螺丝刀和小钢锯放进灰色托盘，再关上左上那个开着的抽屉"），坐标是画面里的像素位置：</p>
+<div class="chain"><i>记忆</i>     &lt;plan&gt; 螺丝刀放托盘 ✓ · 钢锯放托盘 · 关左上抽屉 &lt;/plan&gt;
+          &lt;memory&gt; 螺丝刀：在灰托盘里 · 小钢锯：在台面上方被拿着 · 左上抽屉：仍开着 &lt;/memory&gt;
+  ↓ <i>每 1–2 秒</i>
+<i>任务层</i>   &lt;think&gt; 小钢锯 (502, 364) 已被夹起离开台面，"拿起"这步完成。
+          灰托盘 (600, 840) 够得着：下一步把钢锯放进去，再关抽屉。&lt;/think&gt;
+          &lt;subtask&gt; 把小钢锯放进灰色托盘 &lt;/subtask&gt;
+  ↓ <i>每约 250 毫秒</i>
+<i>动作层</i>   &lt;think&gt; 左夹爪拿着钢锯，锯架朝右伸出；右夹爪张开在它上方，还没碰到。
+          右手往左下移，夹住锯架，再把锯拿到灰托盘 (600, 840)。&lt;/think&gt;
+  ↓ <i>更快</i>
+<i>生成专家</i> 动作块 a(t … t+H)：关节角 · 夹爪 · 底盘 · 躯干</div>
+<table>
+  <tr><th>层</th><th>做什么</th><th>多久一次</th></tr>
+  <tr><td>记忆</td><td>沿用 <a href="MEM-多尺度具身记忆-论文解读.html">MEM</a>：短期靠最近几帧画面（§3.2），长期靠文字。π1 在文字记忆里加了两块：计划（哪些子任务开着、哪些做完了）和物体记忆（相关物体和它们的状态，如"冰箱：两扇门都关着"）。每次推理都更新，没用的信息删掉。</td><td>随任务层更新</td></tr>
+  <tr><td>任务层推理</td><td>先按任务描述场景：每个相关物体在哪、什么状态、每只夹爪拿着什么；再判断上个子任务做成没有，每个判断都要写出画面里的证据；记忆或计划和画面对不上就改；最后检查前提（够不够得着、有没有空手），选出下一个子任务，写成一句短命令</td><td>每 1–2 秒</td></tr>
+  <tr><td>动作层推理</td><td>照 EgoLAP 的格式：描述被操作物体的状态和它跟机器人的空间、接触关系；写出接下来几秒想让这个状态怎么变；再写每只手、底盘、躯干怎么动</td><td>每约 250 毫秒</td></tr>
+  <tr><td>动作生成</td><td>以最新一条动作层推理为条件，出更细的动作</td><td>最快</td></tr>
+</table>
+<h3>怎么做到实时</h3>
+<p>想得多就慢，慢了机器人反应就跟不上，灵巧任务尤其吃亏。论文用了三招：</p>
+<ol>
+  <li><b>按需多想</b>：大部分时刻只是在继续手上的动作，只有少数时刻（比如出了意外）需要多想。π1 用一个控制 token 在"快、少推理"和"慢、多推理"之间切换，部署时由模型自己决定想多少。</li>
+  <li><b>两层不同频率</b>：任务层每 1–2 秒一次，动作层每约 250 毫秒一次。</li>
+  <li><b>投机解码 + 异步</b>：用 DFlash 草稿头加速出文字；任务层推理、动作层推理、动作预测三者异步运行，各按自己的频率。动作不停下来等推理，每次用手头最新的推理结果。</li>
+</ol>
+<div class="ans" id="a3"><b>Q3 答</b>：指令 + 画面 + 上一版计划和记忆 → 任务层（每 1–2 秒）：检查进度、改记忆和计划、选出下一个子任务 → 动作层（每约 250 毫秒）：写清楚接下来几秒每只手、底盘、躯干怎么动 → 生成专家：以最新的动作层推理为条件，出关节角、夹爪、底盘的动作块。三者异步运行；控制 token 决定某一步想多想少。去掉这套推理、退回 π0.5 那种"指令 → 子任务 → 动作"，长任务每小时完成数从 9.8 降到 6.5（见 <a href="#s6">消融</a>）。</div>
+
+<h2 id="s5"><span class="no">05</span>"能连续干多久"怎么量（§4）</h2>
 <p>做法借自 METR 的 Time Horizon 研究。METR 量的是 AI 代理能做完多长的软件任务，PI 换成了机器人任务。</p>
 <ol>
-  <li><b>出题</b>：程序化生成 300 多条指令，放在 8 个训练时没去过的杂乱场景里，物品是专门新买的，只用于评测。</li>
-  <li><b>定时长</b>：每个任务的时长 = 熟练遥操作员用同一台机器人做完它要多久。不是机器人自己花的时间。</li>
-  <li><b>打分</b>：每次运行按步骤标注做成了哪些，任务进度 = 做成的步数 ÷ 总步数，100% 就是全做完。</li>
-  <li><b>拟合</b>：对每个模型，把"任务进度"画成"任务时长"的函数，拟合一条曲线。</li>
-  <li><b>取点</b>：曲线降到 50% 进度时对应的时长，就是这个模型的"物理任务时长"。</li>
+  <li><b>出题</b>：合成生成 300 多条指令，分布在 8 个训练时没见过的杂乱场景里：家里厨房、小学教室、咖啡馆、仓库打包台、车库工作台、家里书桌、餐厅餐桌、家里浴室台面。物品是新买的，只用于评测。</li>
+  <li><b>定时长</b>：每个任务的时长 = 熟练遥操作员用同一台机器人成功做完的用时，取几次的几何平均。<b>重复不算数</b>：叠 100 件 T 恤只按叠 1 件算，所以时长越长的任务步骤也越多、越复杂。</li>
+  <li><b>打分</b>：每次运行标注做成了哪些步骤。任务进度 = 做成的步数 ÷ 总步数。做成一半以上的步骤，叫"有实质进展"。</li>
+  <li><b>拟合</b>：对每个模型，把"有实质进展的概率"画成"任务时长"的函数，拟合一条曲线。</li>
+  <li><b>取点</b>：概率降到 50% 时对应的时长，就是这个模型的"物理任务时长"。</li>
 </ol>
-<p>小例子：假设某模型在 1 分钟的任务上平均做完 80% 的步骤，3 分钟的做完 60%，8 分钟的做完 45%。拟合后 50% 大约落在 6 分钟左右，它的任务时长就约是 6 分钟。</p>
+<p>小例子：假设某模型在 1 分钟的任务上，有 80% 的运行做成了一半以上的步骤；3 分钟的任务上是 60%；8 分钟的是 45%。拟合后 50% 大约落在 6 分钟左右，它的任务时长就约是 6 分钟。注意比的是"做成过半的运行占多少"，不是"平均做成多少步"。</p>
 <div class="hz" aria-label="各模型物理任务时长，对数刻度">
   <div class="row"><span>π0.5</span><div><div class="bar" style="width:30.1%"></div></div><span class="t">8 s</span></div>
   <div class="row"><span>Fable 5.2</span><div><div class="bar" style="width:43.4%"></div></div><span class="t">20 s</span></div>
   <div class="row"><span>GPT-6.2 Astra</span><div><div class="bar" style="width:50.2%"></div></div><span class="t">32 s</span></div>
   <div class="row"><span>π0.7</span><div><div class="bar" style="width:53.0%"></div></div><span class="t">39 s</span></div>
+  <div class="row"><span>π1-dev1</span><div><div class="bar" style="width:61.7%"></div></div><span class="t">1m11s</span></div>
+  <div class="row"><span>π1-dev2</span><div><div class="bar" style="width:70.4%"></div></div><span class="t">2m10s</span></div>
   <div class="row me"><span><b>π1</b></span><div><div class="bar" style="width:87.2%"></div></div><span class="t">6m53s</span></div>
   <div class="axis"><div></div><div style="position:relative;height:14px"><span style="position:absolute;left:0">1 s</span><span style="position:absolute;left:33.3%">10 s</span><span style="position:absolute;left:59.3%">1 min</span><span style="position:absolute;left:92.6%">10 min</span></div><div></div></div>
 </div>
-<p class="note">条长按对数刻度画（1 秒到约 17 分钟）。Astra 和 Fable 是通用大模型，博客说它们指令听得很懂，但需要精细、灵巧的步骤做不好，错误在长任务里越滚越大；它们推理慢，单次运行比 π1 长约 5 倍，但这个指标只看进度，不看实际用时。</p>
+<p class="note">条长按对数刻度画（1 秒到约 17 分钟）。π1 是 π0.7 的 10.6 倍，是 Astra 的 12.9 倍、Fable 的 20.6 倍（§5.1）。两个开发版 dev1、dev2 是同一配方的中间版本，时长一版比一版长。Astra 和 Fable 通过开源的 inspect-robots 框架控制机器人：模型调用工具输出末端位置目标点，框架做线性插值、再用逆运动学转成关节运动。它们指令听得很懂，但灵巧的步骤做不好，在杂乱场景里尤其明显。它们推理慢，单次运行比 π1 长约 5 倍，但这个指标只看进展，不看实际用时。</p>
 <p>数据泄漏怎么办？PI 承认数据集太大，没法保证每条评测指令都没见过。事后按时长把任务分成四段，查训练集里有没有意思相近的指令：</p>
 <table>
   <tr><th>任务时长段</th><td class="n">8–30 s</td><td class="n">30–60 s</td><td class="n">1–2.5 min</td><td class="n">2.5–32 min</td></tr>
-  <tr><th>训练集里有相近指令的比例</th><td class="n">49%</td><td class="n">21%</td><td class="n">3%</td><td class="n">0%</td></tr>
+  <tr><th>训练集里有相近指令的比例</th><td class="n">49%</td><td class="n">21%</td><td class="n">3%（2/75）</td><td class="n">0%（0/75）</td></tr>
 </table>
-<div class="ans" id="a4"><b>Q4 答</b>：时长按"熟练遥操作员做完要多久"算；进度按"做成几成步骤"算；把进度对时长拟合成曲线，取 50% 进度对应的时长。共 300 多条指令、1 万多次运行、600 多小时。最长那段任务（2.5–32 分钟）在训练集里一条相近指令都没有，而它们对 6m53s 这个结果影响最大。</div>
+<div class="ans" id="a4"><b>Q4 答</b>：时长按"熟练遥操作员做完要多久"算，重复的步骤不算；做成一半以上步骤记为"有实质进展"；把"有实质进展的概率"对时长拟合成曲线，取概率 50% 对应的时长。共 300 多条指令、8 个没见过的场景、1 万多次运行、600 多小时。最长那段任务（2.5–32 分钟）在训练集里一条相近指令都没有，而它们对 6m53s 这个结果影响最大。</div>
 
 <h2 id="s6"><span class="no">06</span>消融：每块到底值多少</h2>
 <p>PI 把各部件分别拿掉，再跑同一套评测。"每小时完成数"同时考虑做没做成、做得快不快、出错多不多。</p>
@@ -216,11 +263,19 @@ body.editing .dg .nd{outline:1px dashed var(--amber)}
   <tr><td>去掉视频联合训练</td><td class="n">—</td><td class="n">—</td><td class="n">44.0</td><td class="n">76.2%</td></tr>
   <tr><td><b>完整 π1</b></td><td class="n"><b>9.8</b></td><td class="n"><b>78.7%</b></td><td class="n"><b>49.9</b></td><td class="n"><b>83.4%</b></td></tr>
 </table>
-<p class="note">数字从博客的柱状图读出。"—"表示博客只在短任务上做了这项消融。换主干那一行，其余部件（推理、RL、视频）都保留，只换掉起点模型，代表"常规 VLA 配方 + π1 的其他部件"。</p>
+<p class="note">数字从博客的柱状图读出。"—"表示这项消融只在短任务上做了。各项具体怎么拿掉（§5.5）：</p>
+<table>
+  <tr><th>消融</th><th>具体做法</th></tr>
+  <tr><td>主干换成 Qwen3-VL</td><td>拿同样大小的现成 Qwen3-VL 来微调，其余部件（推理、RL、视频）都保留，代表"常规 VLA 配方 + π1 的其他部件"</td></tr>
+  <tr><td>去掉推理</td><td>不做两层推理，直接"指令 → 子任务 → 动作"，和 π0.5 一样</td></tr>
+  <tr><td>去掉 RL</td><td>推理时把优势分位数设成 q = 0，相当于普通行为克隆</td></tr>
+  <tr><td>去掉视频联合训练</td><td>训练时去掉视频预测损失，但 VAE 潜变量仍作为输入保留</td></tr>
+</table>
 <div class="ans" id="a5"><b>Q5 答</b>：自家的动作原生主干贡献最大：换成 Qwen3-VL，长任务每小时完成数从 9.8 掉到 3.4（约三分之一）。推理第二：去掉后长任务 9.8 → 6.5。RL 和视频联合训练只在短灵巧任务上测了，分别让每小时完成数从 44.8 和 44.0 升到 49.9。</div>
 
 <h2 id="s7"><span class="no">07</span>长任务演示和换机器人</h2>
-<h3>演示任务</h3>
+<h3>演示任务（§5.2）</h3>
+<p>这些任务分两种设置。<b>任务族定制</b>：在这类任务的数据上微调，但测试用的具体任务、环境、物品都留出来不训。<b>专门化</b>：针对一个特别难的任务，在目标环境里采这个流程的数据。</p>
 <table>
   <tr><th>任务</th><th>难点</th><th>训练数据</th></tr>
   <tr><td>调意式咖啡磨豆机</td><td>读磨豆机读数，按目标萃取时间微调刻度，反复萃取、清洗手柄</td><td rowspan="3">在目标环境里额外采了这些流程的数据</td></tr>
@@ -231,7 +286,7 @@ body.editing .dg .nd{outline:1px dashed var(--amber)}
   <tr><td>叠衣收纳</td><td>叠好每件，按指令放进对应抽屉，分清干净和脏衣服</td></tr>
 </table>
 <h3>没见过的机器人</h3>
-<p>π1 没有专门为换机器人训练。仿真里试了 8 种新机器人（FANUC、Flexiv 的单臂和双臂、Kinova Gen3、Rethink Sawyer、UFactory Lite 6、Dexmate Vega-1P）。真机试了两台：手臂结构完全不同的移动操作机器人 Dexmate Vega-1P，以及更重更长的工业臂 FANUC CRX-30iA，任务进度都超过 90%。带推理的版本换机器人时明显更好。PI 自己也说，复杂任务的零样本换机器人仍然很难。</p>
+<p>π1 没有专门为换机器人训练（§5.3）。仿真里试了 8 种新机器人（FANUC、Flexiv 的单臂和双臂、Kinova Gen3、Rethink Sawyer、UFactory Lite 6、Dexmate Vega-1P），每种跑 3 个任务（把东西放进盒子、把铅笔插进杯子、叠 4 块积木），每个任务 100 次。真机试了两台。Dexmate Vega-1P 是手臂结构完全不同的移动操作机器人，测了合上笔记本电脑、把耳机放到本子上。FANUC CRX-30iA 是更重更长的工业臂，测了把茶盒放进托盘、按颜色叠胶带卷。两台的任务进度都超过 90%。带推理的版本换机器人时明显更好。PI 自己也说，复杂任务的零样本换机器人仍然很难。</p>
 <div class="ans" id="a6"><b>Q6 答</b>：不开源权重，只通过 PI 的 API beta 给合作方用，openpi 里不会有。那些长演示也不是开箱即用：前三个工作流在目标环境采了专门数据，家务任务补采了技能数据，但测试的房子、物品和指令是新的，模型要自己把技能重新串起来。300 条指令的评测才是"不针对任务训练"的成绩。</div>
 
 <h2 id="s-dg"><span class="no">08</span>架构图</h2>
@@ -257,43 +312,43 @@ body.editing .dg .nd{outline:1px dashed var(--amber)}
 
   <div class="nd io" style="left:20px;top:20px;width:230px">
     <div class="nt">预训练数据</div>
-    网络图文 · 第一人称人类视频 ※ · 机器人动作数据，一起训（动作原生）
-    <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：数据来源</a>
+    网络图文 · 第一人称人类视频 · 机器人动作数据，一起训（动作原生）
+    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文 §3</a>
   </div>
   <div class="nd io" style="left:20px;top:240px;width:230px">
     <div class="nt">观测输入</div>
-    多相机图像 · 本体状态 · 用户长指令
+    当前多相机画面 + 前 5 帧（1 Hz）· 本体状态 · 长指令
     <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L106" data-path="src/openpi/models/pi0.py" data-line="106">π0 对照 pi0.py:106</a>
   </div>
   <div class="nd" style="left:300px;top:250px;width:200px">
     <div class="nt">视觉编码器</div>
-    从零训练，不用现成 VLM 的视觉塔 ※
-    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文（无代码）</a>
+    ViT-g/16 从零训；加动作、定位、深度/法向/分割目标
+    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文 §3.1（无代码）</a>
   </div>
   <div class="nd core" style="left:560px;top:200px;width:240px">
     <div class="nt">理解主干 · 8B</div>
-    起点是 Qwen3 8B 纯文本模型 ※。看图、读指令、写推理文字。MoT 第 1 套权重。
+    起点是 Qwen3 8B 纯文本模型。看图、读指令、写推理文字。MoT 第 1 套权重。
     <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L340" data-path="src/openpi/models/gemma.py" data-line="340">π0 的 MoT gemma.py:340</a>
     <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L343" data-path="src/openpi/models/gemma.py" data-line="343">每专家一套 :343</a>
   </div>
   <div class="nd core" style="left:860px;top:40px;width:220px">
-    <div class="nt">任务层推理（慢）</div>
+    <div class="nt">任务层推理（每 1–2 s）</div>
     计划 · 每步进度 · 物体状态的文字记忆 · 下一个子目标
-    <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：封箱示例</a>
+    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文 §3.5 图 4</a>
   </div>
   <div class="nd core" style="left:860px;top:250px;width:220px">
-    <div class="nt">动作层推理（较快）</div>
+    <div class="nt">动作层推理（每约 250 ms）</div>
     一句话写清接下来几秒：哪只手往哪动、夹爪开还是合
-    <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：两层推理</a>
+    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文 §3.5</a>
   </div>
   <div class="nd val" style="left:300px;top:470px;width:200px">
     <div class="nt">价值专家</div>
-    预测 V 和 Q → 优势标签。MoT 第 3 套权重。
-    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文（无代码）</a>
+    分布式 V、Q → 优势分位数 q∈[0,1]，与策略同训
+    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文 §3.4（无代码）</a>
   </div>
   <div class="nd gen" style="left:560px;top:470px;width:240px">
     <div class="nt">生成专家 · flow matching</div>
-    同时生成动作块和未来视频帧。以优势标签、推理文字为条件。MoT 第 2 套权重。
+    出动作块；训练时还出未来视频潜变量，动作看不到视频。条件：q、推理文字。
     <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L199" data-path="src/openpi/models/pi0.py" data-line="199">π0 加噪 pi0.py:199</a>
     <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L214" data-path="src/openpi/models/pi0.py" data-line="214">损失 :214</a>
     <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L161" data-path="src/openpi/models/pi0.py" data-line="161">时间嵌入 :161</a>
@@ -301,12 +356,12 @@ body.editing .dg .nd{outline:1px dashed var(--amber)}
   </div>
   <div class="nd io" style="left:20px;top:490px;width:230px">
     <div class="nt">提示元数据</div>
-    质量 · 速度标签；用的时候固定要"好"的优势
+    质量 · 速度标签；推理时把 q 设得接近 1
     <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：元数据</a>
   </div>
   <div class="nd io" style="left:860px;top:510px;width:220px">
     <div class="nt">执行（异步）</div>
-    关节角 · 夹爪 · 底盘速度；不等推理，用最新那条推理结果
+    关节角 · 夹爪 · 底盘 · 躯干；与推理异步，用最新那条
     <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L278" data-path="src/openpi/models/pi0.py" data-line="278">π0 采样 pi0.py:278</a>
   </div>
 
@@ -321,14 +376,14 @@ body.editing .dg .nd{outline:1px dashed var(--amber)}
 
 <h2 id="s-quiz"><span class="no">09</span>读完做几道题</h2>
 <ol class="quiz">
-  <li><p>π1 的主干起点是什么？为什么说它和 π0.5 的起点不同？</p><details><summary>看答案</summary><div>Qwen3 8B 纯文本模型 + 从零训练的视觉编码器（※ 据报道）。π0.5 从现成的图文模型起步，看图的能力是先学好的；π1 的视觉是和动作一起学的。<a href="#a1">回到正文</a></div></details></li>
+  <li><p>π1 的主干起点是什么？为什么说它和 π0.5 的起点不同？</p><details><summary>看答案</summary><div>Qwen3 8B 纯文本模型 + 从零训练的 ViT-g/16 视觉编码器（§3）。π0.5 从现成的图文模型起步，看图的能力是先学好的；π1 的视觉编码器从训练一开始就带着动作损失。<a href="#a1">回到正文</a></div></details></li>
   <li><p>π0 已经是 MoT 了吗？π1 多了什么？</p><details><summary>看答案</summary><div>是。π0 有两套权重（图文主干 + 动作专家），见 <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L343" data-path="src/openpi/models/gemma.py" data-line="343">gemma.py:343</a>。π1 有三套，多了价值专家，而且生成专家还要出未来视频。<a href="#s3">回到正文</a></div></details></li>
   <li><p>"物理任务时长"里的"时长"是谁花的时间？</p><details><summary>看答案</summary><div>熟练遥操作员用同一台机器人做完这个任务的时间，不是被测模型的用时。所以推理慢的 Astra 运行时间长 5 倍，也不影响它的时长分数。<a href="#a4">回到正文</a></div></details></li>
-  <li><p>某模型在一组任务上的进度曲线，在 2 分钟处是 50%。它的任务时长是多少？如果它在 30 秒任务上进度是 90%，结论会变吗？</p><details><summary>看答案</summary><div>约 2 分钟。不变：时长只取曲线过 50% 的那个点，短任务做得好只会影响曲线形状。<a href="#s5">回到正文</a></div></details></li>
+  <li><p>某模型在 2 分钟任务上，有 50% 的运行做成了一半以上的步骤。它的任务时长约是多少？如果另一个模型在 2 分钟任务上平均做成 50% 的步骤，能直接说它的时长也是 2 分钟吗？</p><details><summary>看答案</summary><div>前者约 2 分钟。后者不能：论文比的是"做成过半步骤的运行占多少"（有实质进展的概率），不是平均做成多少步。平均 50% 可能是一半运行全做完、一半一步没做，也可能是每次都刚好做一半。<a href="#s5">回到正文</a></div></details></li>
   <li><p>为什么最长那段任务"0% 在训练集里有相近指令"很重要？</p><details><summary>看答案</summary><div>50% 那个点主要由长任务决定。长任务全是新指令，说明 6m53s 不是靠背过训练题得来的。<a href="#a4">回到正文</a></div></details></li>
   <li><p>消融里哪一项让长任务掉得最多？掉了多少？</p><details><summary>看答案</summary><div>把主干换成现成的 Qwen3-VL：每小时完成数 9.8 → 3.4，进度 78.7% → 58.8%。<a href="#a5">回到正文</a></div></details></li>
-  <li><p>动作生成为什么要和推理异步？</p><details><summary>看答案</summary><div>推理写文字慢。要是每次都等它写完再动，手就会一顿一顿的。异步时动作一直在出，每次用最新的推理文字当条件。<a href="#s4">回到正文</a></div></details></li>
-  <li><p>价值专家的输出最后怎么影响动作？和哪一篇的方法一脉相承？</p><details><summary>看答案</summary><div>V/Q 预测转成优势标签，作为生成专家的条件；用的时候固定要"好"的标签。这是 π*0.6 RECAP 的新版本，见 <a href="pi0.6-论文解读.html">π0.6 页面</a>。<a href="#a2">回到正文</a></div></details></li>
+  <li><p>生成专家训练时预测未来视频，那推理时要不要先生成视频再出动作？</p><details><summary>看答案</summary><div>不用。不对称掩码让视频 token 能看动作、动作 token 看不到视频，所以出动作时不依赖视频，推理时直接跳过视频生成。视频只在训练时提供监督信号。<a href="#s3">回到正文</a></div></details></li>
+  <li><p>π1 的优势条件和 π*0.6 RECAP 有什么不同？推理时 q 设成多少？</p><details><summary>看答案</summary><div>三点：优势从二值改成连续分位数 q∈[0,1]；V 和 Q 一起学（分布式 TD），算动作分位数需要 Q；价值专家和策略同时训。推理时 q 设得接近 1 就是只出最好的动作，q = 0 退回行为克隆（消融"去掉 RL"就是这么做的）。见 <a href="pi0.6-论文解读.html">π0.6 页面</a>。<a href="#s3">回到正文</a></div></details></li>
 </ol>
 
 </div><!-- /doc -->
