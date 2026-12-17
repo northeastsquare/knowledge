@@ -31,6 +31,7 @@
         { t: 'Diffusion Policy：扩散动作策略', h: 'DiffusionPolicy-论文解读.html' },
         { t: 'FastWAM：训练时想象，执行时直达动作', h: 'FastWAM-论文解读.html' },
         { t: 'RoboTrack：机器人视频点跟踪的考卷与练习册', h: 'RoboTrack-论文解读.html' },
+        { t: '点跟踪（TAP）发展史：PIPs → CoTracker3 → CoWTracker', h: '点跟踪TAP-发展历程.html' },
         { t: 'ACT 动作分块 Transformer · LeRobot 全图解', h: 'LeRobot-ACT-算法详解.html' },
         { t: 'DAgger 数据聚合 · 论文算法与 LeRobot 实现', h: 'DAgger-算法详解.html' },
         { t: 'DART 噪声注入模仿学习', h: 'DART-噪声注入模仿学习-论文解读.html' },

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>点跟踪（TAP）发展史：从 PIPs 到 CoWTracker 与 RoboTracker</title>
+<meta name="description" content="视频点跟踪 Tracking Any Point 的发展综述：KLT、RAFT、PIPs、TAP-Vid、TAPIR、CoTracker、BootsTAP、LocoTrack、CoTracker3、TAPNext、AllTracker、CoWTracker、RoboTrack，论文与源码对照。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=Noto+Serif+SC:wght@400;600;900&family=ZCOOL+XiaoWei&display=swap">
+<link rel="stylesheet" href="concepts.css">
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<style>
+:root{
+  --kraft:#c8a36b; --kraft-d:#a9844e; --paper:#f6efdf; --paper2:#efe4cc; --ink:#2a2420; --ink2:#5a4e44;
+  --red:#b3261e; --red-l:#e9c3b9; --blue:#2c4a6b; --pin:#d6452b; --cork:#b98c5a; --tape:rgba(240,230,190,.78);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--kraft) repeating-linear-gradient(90deg,rgba(0,0,0,.025) 0 2px,transparent 2px 7px);color:var(--ink);
+  font:16px/1.85 "Noto Serif SC",serif}
+#doc{max-width:960px;margin:28px auto 80px;background:var(--paper);padding:46px 56px 60px;position:relative;
+  box-shadow:0 2px 0 var(--kraft-d),0 18px 40px rgba(60,40,15,.35);border-radius:2px 2px 6px 6px}
+#doc:before{content:"";position:absolute;left:-1px;top:-26px;width:220px;height:30px;background:var(--paper);border-radius:8px 8px 0 0;
+  box-shadow:0 -2px 6px rgba(60,40,15,.15)}
+.tab-label{position:absolute;left:18px;top:-22px;font:14px "Special Elite",monospace;color:var(--ink2);letter-spacing:.08em}
+h1{font:900 34px/1.3 "Noto Serif SC",serif;margin:.2em 0 .3em}
+h1 small{display:block;font:16px "Special Elite",monospace;color:var(--ink2);letter-spacing:.06em;margin-bottom:6px}
+h2{font:400 26px/1.4 "ZCOOL XiaoWei","Noto Serif SC",serif;margin:2.2em 0 .6em;padding-bottom:6px;border-bottom:2px dashed var(--ink2)}
+h2 .no{font:15px "Special Elite",monospace;color:#fff;background:var(--ink);padding:2px 9px;margin-right:10px;vertical-align:4px}
+h3{font:600 19px "Noto Serif SC",serif;margin:1.6em 0 .4em}
+p{margin:.6em 0}
+code,.mono{font-family:"Courier Prime",monospace;font-size:.92em}
+code{background:var(--paper2);padding:1px 5px;border-radius:3px}
+a{color:var(--blue)}
+.stamp{display:inline-block;font:700 15px "Special Elite",monospace;color:var(--red);border:3px double var(--red);padding:2px 12px;transform:rotate(-6deg);
+  letter-spacing:.12em;opacity:.85}
+.meta{font:14px "Courier Prime",monospace;color:var(--ink2);border-top:1px solid var(--ink2);border-bottom:1px solid var(--ink2);padding:8px 0;margin:14px 0}
+a.cl{font:13px "Courier Prime",monospace;background:#e6ecf2;color:var(--blue);border:1px solid #b6c6d8;border-radius:3px;padding:0 5px;text-decoration:none;white-space:nowrap}
+a.cl:hover{background:var(--blue);color:#fff}
+a.pl{font:13px "Courier Prime",monospace;background:#f3dcd5;color:var(--red);border:1px solid #dcaa9c;border-radius:3px;padding:0 5px;text-decoration:none;white-space:nowrap}
+a.pl:hover{background:var(--red);color:#fff}
+.ans{margin:16px 0;padding:12px 16px;border-radius:4px;background:#fff1e3;border:1px solid #f2c08f;border-left:5px solid #e07a1f;position:relative}
+.ans .q{color:#b8560c;font-family:"Special Elite",monospace;margin-right:6px}
+.qs{background:var(--paper2);border:1px solid #d9c9a6;padding:14px 18px 14px 44px;margin:0}
+.qs li{margin:4px 0}
+a.go{font:13px "Special Elite",monospace;color:var(--red);margin-left:6px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}
+th,td{border:1px solid #cdbb95;padding:6px 9px;vertical-align:top;text-align:left}
+th{background:#e7d9b9;font-weight:600}
+.note{font-size:14px;color:var(--ink2)}
+.tex .katex{font-size:1.04em}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.sym{font-size:14.5px;background:var(--paper2);padding:8px 14px;border-left:3px solid var(--ink2);margin:6px 0 14px}
+/* 档案卡时间轴 */
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin:18px 0}
+.file{background:#fffaf0;border:1px solid #d6c39b;padding:14px 14px 12px;position:relative;box-shadow:2px 3px 0 rgba(90,70,40,.18)}
+.file:nth-child(3n+1){transform:rotate(-.6deg)} .file:nth-child(3n+2){transform:rotate(.5deg)}
+.file .yr{font:700 13px "Special Elite",monospace;color:#fff;background:var(--red);padding:1px 8px;position:absolute;top:-10px;left:12px}
+.file h4{margin:6px 0 2px;font:700 17px "Noto Serif SC",serif}
+.file .who{font:12.5px "Courier Prime",monospace;color:var(--ink2)}
+.file p{font-size:14px;line-height:1.7;margin:.4em 0}
+.file .aj{font:12.5px "Courier Prime",monospace;color:var(--blue)}
+.file.key{background:#fff4dd;border:2px solid var(--red)}
+.file.key:after{content:"本案主角";position:absolute;right:8px;top:6px;font:12px "Special Elite",monospace;color:var(--red);border:2px solid var(--red);padding:0 5px;transform:rotate(8deg)}
+.era{font:15px "Special Elite",monospace;letter-spacing:.1em;color:var(--ink2);margin:26px 0 0}
+/* 小实验 */
+.lab{background:#1f2a24;color:#d8f0d8;padding:16px 18px;border-radius:4px;font:14px "Courier Prime",monospace;margin:14px 0}
+.lab label{display:inline-block;margin-right:18px}
+.lab input[type=range]{vertical-align:middle;width:160px}
+.lab .bar{height:14px;background:#7fd18b;margin:3px 0 8px;transition:width .2s}
+.lab .bar.cv{background:#e9785f}
+.lab b{color:#fff}
+/* 线索墙架构图 */
+.wall{overflow-x:auto;width:min(1160px,96vw);position:relative;left:50%;transform:translateX(-50%);background:var(--cork) radial-gradient(rgba(0,0,0,.08) 1px,transparent 1.5px) 0 0/9px 9px;padding:16px;margin:16px 0;border:10px solid #6b4a2b;border-radius:4px}
+.dg{position:relative;width:1100px;height:800px;margin:0 auto}
+.dg svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nd{position:absolute;background:#fffdf5;border:1px solid #c9b48a;padding:8px 10px 8px;font-size:13px;line-height:1.55;box-shadow:2px 4px 6px rgba(50,30,10,.35)}
+.nd:before{content:"";position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--pin);box-shadow:1px 2px 2px rgba(0,0,0,.4)}
+.nd .nt{font:700 14px "Noto Serif SC",serif;margin:2px 0 3px}
+.nd .tg{font:11.5px "Special Elite",monospace;color:var(--red)}
+.nd a.cl{font-size:11.5px;display:inline-block;margin:2px 2px 0 0}
+.nd.yel{background:#fff3b8} .nd.blu{background:#e3eef7} .nd.pnk{background:#fbe1dc} .nd.grn{background:#e4f1dc}
+.wl{position:absolute;font:12px "Special Elite",monospace;color:#fff;background:rgba(80,30,20,.75);padding:0 6px;border-radius:2px;white-space:nowrap}
+.quiz li{margin:12px 0}
+.quiz details{background:var(--paper2);padding:6px 12px;border-left:3px solid var(--red);margin-top:4px}
+.quiz summary{cursor:pointer;font:14px "Special Elite",monospace;color:var(--red)}
+.kb-tools{z-index:50}
+body.editing .nd{outline:1px dashed var(--red)}
+@media (max-width:760px){#doc{padding:30px 18px;margin:28px 6px}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div id="doc">
+<span class="tab-label">CASE FILE · TAP-2026 · 点跟踪</span>
+
+<header>
+  <h1><small>DOSSIER No.0042 · 视频里的「盯梢」技术</small>点跟踪（TAP）发展史：<br>从 PIPs 到 CoWTracker 与 RoboTracker</h1>
+  <span class="stamp">综述 · 已归档</span>
+  <div class="meta">
+    主要卷宗：
+    CoTracker3 <a class="pl" href="https://arxiv.org/abs/2410.11831">arXiv 2410.11831</a>
+    AllTracker <a class="pl" href="https://arxiv.org/abs/2506.07310">arXiv 2506.07310</a>
+    CoWTracker <a class="pl" href="https://arxiv.org/abs/2602.04877">arXiv 2602.04877</a>
+    RoboTrack <a class="pl" href="https://allenai.org/papers/robotrack">allenai.org</a><br>
+    源码（固定 commit）：
+    <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L139" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="139" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">cotracker3_offline.py:139</a>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L524" data-path="nets/alltracker.py" data-line="524" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">alltracker.py:524</a>
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L135" data-path="cowtracker/heads/tracking_head.py" data-line="135">tracking_head.py:135</a>
+    <a class="cl" href="https://github.com/google-deepmind/tapnet/blob/ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b/tapnet/torch/tapir_model.py#L687" data-path="tapnet/torch/tapir_model.py" data-line="687" data-repo="google-deepmind/tapnet" data-commit="ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b">tapir_model.py:687</a>
+  </div>
+  <p>本页把「在视频里一直盯住某个像素点」这件事从 1981 年讲到 2026 年。你点名的四个方法（CoTracker3、AllTracker、CoWTracker、RoboTracker）是主角，其余的是它们的前辈和同行。另有一页单独精读 RoboTrack：<a href="RoboTrack-论文解读.html">RoboTrack：机器人视频点跟踪</a>。</p>
+</header>
+
+<h2 id="s0"><span class="no">00</span>带着问题读</h2>
+<ol class="qs">
+  <li>点跟踪和光流、目标框跟踪，到底差在哪？<a class="go" href="#a1">→ 答案</a></li>
+  <li>几乎所有跟踪器都要算「相关体」（cost volume），它到底在算什么？<a class="go" href="#a2">→ 答案</a></li>
+  <li>CoTracker 说「一起跟踪更好」，一起在哪里？<a class="go" href="#a3">→ 答案</a></li>
+  <li>CoTracker3 只用约 1.5 万段真视频，凭什么追上用 1500 万段的 BootsTAP？<a class="go" href="#a4">→ 答案</a></li>
+  <li>CoWTracker 把相关体整个扔掉，靠什么还能找到对应点？<a class="go" href="#a5">→ 答案</a></li>
+  <li>RoboTracker 没改一行模型，为什么在机器人视频上变强？<a class="go" href="#a6">→ 答案</a></li>
+</ol>
+
+<h2 id="s1"><span class="no">01</span>案情：什么叫「跟踪任意点」</h2>
+<p><b>先看一个小例子。</b>一段 5 帧视频，你在第 0 帧点了杯子把手上的一个像素 <code>(100, 80)</code>。跟踪器要交回一张表：</p>
+<table>
+<tr><th>帧 t</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+<tr><td>位置 (x, y)</td><td>(100, 80)</td><td>(104, 81)</td><td>(109, 83)</td><td>(115, 84)</td><td>(120, 86)</td></tr>
+<tr><td>看得见吗</td><td>是</td><td>是</td><td>否（被手挡住）</td><td>否</td><td>是</td></tr>
+</table>
+<p>被挡住的第 2、3 帧也要给位置，这是「猜它躲在哪」。这个任务叫 <b>TAP（Tracking Any Point，跟踪任意点）</b>：给任意一个点，交回它在每一帧的坐标和可见性。</p>
+<p><b>打个比方。</b>目标框跟踪像盯一个人走在街上，只要框住整个人。点跟踪是盯住这个人衬衫上的第三颗纽扣，他转身、被柱子挡住，你还得说出纽扣现在大概在哪。</p>
+<div class="ans" id="a1"><b class="q">Q1 答</b>
+<b>光流</b>只管相邻两帧：每个像素从第 t 帧挪到第 t+1 帧挪了多少，挡住了就断。<b>目标框跟踪</b>只给一个框，不管框里哪个像素去了哪。<b>点跟踪</b>要求同一个物理点在几百帧里的长距离对应，还要报告遮挡。AllTracker 的摘要把这层关系说得最直接：它把点跟踪写成「查询帧到其他每一帧的光流场」<a class="pl" href="https://arxiv.org/abs/2506.07310">AllTracker 摘要</a>。
+</div>
+
+<h3>怎么打分：AJ</h3>
+<p>小例子：真值点在 (115, 84)，模型说 (118, 84)，差 3 个像素。阈值 δ=4 时算对，δ=2 时算错。TAP-Vid 用 5 个阈值 δ ∈ {1, 2, 4, 8, 16} 像素各算一次，再取平均。</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">J</mi></mrow><mo>=</mo><mfrac><mn>1</mn><mn>5</mn></mfrac><munder><mo>∑</mo><mrow><mi>δ</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mn>2</mn><mo separator="true">,</mo><mn>4</mn><mo separator="true">,</mo><mn>8</mn><mo separator="true">,</mo><mn>16</mn><mo stretchy="false">}</mo></mrow></munder><mfrac><mrow><mi>T</mi><msub><mi>P</mi><mi>δ</mi></msub></mrow><mrow><mi>T</mi><msub><mi>P</mi><mi>δ</mi></msub><mo>+</mo><mi>F</mi><msub><mi>P</mi><mi>δ</mi></msub><mo>+</mo><mi>F</mi><msub><mi>N</mi><mi>δ</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{AJ}=\frac{1}{5}\sum_{\delta\in\{1,2,4,8,16\}}\frac{TP_\delta}{TP_\delta+FP_\delta+FN_\delta}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord"><span class="mord mathrm">AJ</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.8763em;vertical-align:-1.516em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">5</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.809em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.03785em;">δ</span><span class="mrel mtight">∈</span><span class="mopen mtight">{</span><span class="mord mtight">1</span><span class="mpunct mtight">,</span><span class="mord mtight">2</span><span class="mpunct mtight">,</span><span class="mord mtight">4</span><span class="mpunct mtight">,</span><span class="mord mtight">8</span><span class="mpunct mtight">,</span><span class="mord mtight">16</span><span class="mclose mtight">}</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.516em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.03785em;">δ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">F</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.03785em;">δ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.13889em;">F</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.03785em;">δ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.03785em;">δ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span>
+<div class="sym">
+<b>AJ</b>：Average Jaccard，平均杰卡德，主指标。<b>δ</b>：像素误差阈值。<b>TP<sub>δ</sub></b>（True Positive）：说看得见、真看得见、位置误差小于 δ 的帧数。<b>FP<sub>δ</sub></b>（False Positive）：说看得见，可其实被挡住，或者位置偏出 δ。<b>FN<sub>δ</sub></b>（False Negative）：真看得见、位置也该算对，模型却说看不见。另外两个常用指标：<b>δ<sub>avg</sub></b> 只看可见点位置准不准，<b>OA</b>（Occlusion Accuracy，遮挡准确率）只看可见性判断对不对。
+</div>
+<p class="note">下文 DAVIS 分数都是 TAP-Vid-DAVIS（first 查询方式）上的 AJ，统一取自 CoWTracker 论文表 1，口径一致才好比较 <a class="pl" href="https://arxiv.org/html/2602.04877">CoWTracker Table 1</a>。</p>
+
+<h2 id="s2"><span class="no">02</span>前史：光流留下的三件遗产（1981–2020）</h2>
+<p><b>KLT（Kanade–Lucas–Tomasi 特征跟踪器，1981/1991）</b>：在点周围取一个小方块，在下一帧附近找最像的方块。快，但只能盯角点，被挡就丢。<b>Particle Video（粒子视频，Sand &amp; Teller 2006）</b>第一次提出「让点在整段视频里长距离走」，PIPs 的名字就是在向它致敬。</p>
+<p><b>RAFT（Recurrent All-Pairs Field Transforms，循环全对场变换，2020）</b><a class="pl" href="https://arxiv.org/abs/2003.12039">arXiv 2003.12039</a> 是光流里的分水岭。后来的点跟踪器几乎都从它那里继承了三件东西：</p>
+<table>
+<tr><th>遗产</th><th>RAFT 里做什么</th><th>后来谁在用</th></tr>
+<tr><td>相关体（cost volume）</td><td>把两帧特征逐点做内积，得到「像不像」的分数表</td><td>PIPs、TAPIR、CoTracker3、AllTracker</td></tr>
+<tr><td>迭代更新</td><td>先猜一个位移，用 GRU（Gated Recurrent Unit，门控循环单元）反复修正</td><td>几乎全部</td></tr>
+<tr><td>凸组合上采样</td><td>在 1/8 分辨率上算，再学一组权重放大回原图</td><td>AllTracker、CoWTracker</td></tr>
+</table>
+
+<h3 id="s2-corr">相关体到底算什么</h3>
+<p><b>小例子。</b>查询点的特征是 <code>f = (1, 0)</code>。下一帧当前猜测位置周围有 3 个候选，特征分别是 <code>(0.9, 0.1)</code>、<code>(0, 1)</code>、<code>(-1, 0)</code>。逐个做内积得到 <code>0.9, 0, -1</code>。第一个最像，位置就往那边挪。</p>
+<p>正式写法：在猜测位置 <span class="tex"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">x</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf{x}_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> 周围半径 r 的窗口里，逐格算内积。</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>C</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi mathvariant="bold">p</mi><mo separator="true">,</mo><mi mathvariant="normal">Δ</mi><mo stretchy="false">)</mo><mo>=</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">⟨</mo><msub><mi>f</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi mathvariant="bold">p</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>F</mi><mi>t</mi></msub><mo stretchy="false">(</mo><msub><mi mathvariant="bold">x</mi><mi>t</mi></msub><mo>+</mo><mi mathvariant="normal">Δ</mi><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">⟩</mo><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="normal">∥</mi><mi mathvariant="normal">Δ</mi><msub><mi mathvariant="normal">∥</mi><mi mathvariant="normal">∞</mi></msub><mo>≤</mo><mi>r</mi></mrow><annotation encoding="application/x-tex">C_t(\mathbf{p},\Delta)=\big\langle f_0(\mathbf{p}),\,F_t(\mathbf{x}_t+\Delta)\big\rangle,\qquad \|\Delta\|_\infty\le r</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.07153em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathbf">p</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">Δ</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord"><span class="delimsizing size1">⟨</span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.10764em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathbf">p</span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">F</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord">Δ</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">⟩</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∥Δ</span><span class="mord"><span class="mord">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">∞</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">r</span></span></span></span></span>
+<div class="sym"><b>p</b>：查询点在第 0 帧的位置。<b>f<sub>0</sub>(p)</b>：它的特征向量。<b>F<sub>t</sub></b>：第 t 帧的特征图。<b>x<sub>t</sub></b>：当前猜它在第 t 帧的位置。<b>Δ</b>：窗口里的偏移，半径 r 时共 (2r+1)<sup>2</sup> 个格子。<b>⟨·,·⟩</b>：内积，越大越像。</div>
+<div class="ans" id="a2"><b class="q">Q2 答</b>相关体就是一张「像不像」的打分表：查询点的特征和目标帧候选位置的特征逐个做内积。更新网络看这张表决定往哪挪。它的毛病是贵：半径 r 时每个点每帧要存 (2r+1)<sup>2</sup> 个分数，分辨率翻倍时点数 ×4、像素意义上的窗口也要 ×4。CoWTracker 论文附录说相关体内存「分辨率每翻一倍约涨 16 倍」，所以以前的稠密跟踪器大多只敢在 1/8 分辨率上算 <a class="pl" href="https://arxiv.org/html/2602.04877">CoWTracker §Fig.9</a>。CoTracker3 里就是一个 <code>einsum</code>：<a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L154" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="154" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">corr_volume:154</a>。
+</div>
+
+<h2 id="s3"><span class="no">03</span>卷宗时间轴（2022–2026）</h2>
+<p>按「主要改了哪一块」分成四个阶段。红底年份，蓝字是 DAVIS AJ（只列 CoWTracker 表 1 里有的）。</p>
+
+<div class="era">▍第一阶段 · 立题与开山（2022）</div>
+<div class="files">
+  <div class="file"><span class="yr">2022</span><h4>PIPs</h4><div class="who">Harley 等 · CMU · ECCV <a class="pl" href="https://arxiv.org/abs/2204.04153">2204.04153</a></div>
+  <p>PIPs = Persistent Independent Particles（持久独立粒子）。8 帧一个窗口，每个点单独用 MLP-Mixer 迭代修正轨迹，第一次能「穿过遮挡」。缺点：点和点互不商量，窗口短。</p></div>
+  <div class="file"><span class="yr">2022</span><h4>TAP-Vid + TAP-Net</h4><div class="who">DeepMind · NeurIPS <a class="pl" href="https://arxiv.org/abs/2211.03726">2211.03726</a></div>
+  <p>把任务正式定名为 TAP，给出 DAVIS、Kinetics、RGB-Stacking、Kubric 四套考卷和 AJ 指标。TAP-Net 每帧独立做全局匹配，不看时间连续性。此后大家都在 Kubric（合成视频）上训练。</p></div>
+</div>
+
+<div class="era">▍第二阶段 · 匹配 + 精修，各点开始「商量」（2023）</div>
+<div class="files">
+  <div class="file"><span class="yr">2023</span><h4>TAPIR</h4><div class="who">DeepMind · <a class="pl" href="https://arxiv.org/abs/2306.08637">2306.08637</a></div>
+  <p>TAPIR = TAP with per-frame Initialization and temporal Refinement。先像 TAP-Net 那样在每帧全图找最像的位置当初值，再用 PIPs 式网络沿时间精修。代码：<a class="cl" href="https://github.com/google-deepmind/tapnet/blob/ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b/tapnet/torch/tapir_model.py#L687" data-path="tapnet/torch/tapir_model.py" data-line="687" data-repo="google-deepmind/tapnet" data-commit="ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b">tracks_from_cost_volume:687</a> <a class="cl" href="https://github.com/google-deepmind/tapnet/blob/ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b/tapnet/torch/tapir_model.py#L580" data-path="tapnet/torch/tapir_model.py" data-line="580" data-repo="google-deepmind/tapnet" data-commit="ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b">refine_pips:580</a></p>
+  <div class="aj">DAVIS AJ 56.2</div></div>
+  <div class="file"><span class="yr">2023</span><h4>PointOdyssey / PIPs++</h4><div class="who">Zheng、Harley 等 · <a class="pl" href="https://arxiv.org/abs/2307.15055">2307.15055</a></div>
+  <p>一个更长、更难的合成数据集，加上把窗口拉长的 PIPs++。</p></div>
+  <div class="file"><span class="yr">2023</span><h4>CoTracker</h4><div class="who">Meta + Oxford VGG · ECCV 2024 <a class="pl" href="https://arxiv.org/abs/2307.07635">2307.07635</a></div>
+  <p>核心一句：<b>点要一起跟</b>。Transformer 交替做「沿时间」和「跨点」注意力，被挡住的点可以参考邻居怎么动。为省算力引入 64 条「虚拟轨迹」做中转。</p>
+  <div class="aj">DAVIS AJ 61.8</div></div>
+</div>
+
+<div class="era">▍第三阶段 · 真视频、4D 相关、去掉启发式（2024–2025）</div>
+<div class="files">
+  <div class="file"><span class="yr">2024</span><h4>BootsTAP / BootsTAPIR</h4><div class="who">DeepMind · <a class="pl" href="https://arxiv.org/abs/2402.00847">2402.00847</a></div>
+  <p>Boots = bootstrapping（自举）。用模型自己给约 1500 万段无标注真视频打伪标签再训练，补合成数据和真视频的差距。</p>
+  <div class="aj">DAVIS AJ 61.4</div></div>
+  <div class="file"><span class="yr">2024</span><h4>TAPTR / TAPTRv2</h4><div class="who">IDEA · <a class="pl" href="https://arxiv.org/abs/2403.13042">2403.13042</a></div>
+  <p>照 DETR（DEtection TRansformer，检测 Transformer）的样子，把每个要跟的点当成解码器里的一个 query。v2 用可变形注意力去掉了稀疏点的相关体。</p></div>
+  <div class="file"><span class="yr">2024</span><h4>LocoTrack</h4><div class="who">Cho 等 · ECCV <a class="pl" href="https://arxiv.org/abs/2407.15420">2407.15420</a></div>
+  <p>Loco = Local all-pair correspondence（局部全对对应）。把 2D 相关升到 4D：查询点周围一小块 × 目标点周围一小块，两两都比，歧义更少。CoTracker3 直接借用了它。</p>
+  <div class="aj">DAVIS AJ 62.9</div></div>
+  <div class="file key"><span class="yr">2024</span><h4>CoTracker3</h4><div class="who">Meta + Oxford VGG · ICCV 2025 <a class="pl" href="https://arxiv.org/abs/2410.11831">2410.11831</a></div>
+  <p>两件事：<b>模型做减法</b>（摘要原话：去掉或简化以前跟踪器的部件，模型更简单、常常更小）；<b>训练用伪标签</b>，用现成的老师模型给真视频打标签，「用少 1000 倍的数据得到更好结果」。有在线（online）和离线（offline）两版。</p>
+  <div class="aj">DAVIS AJ 在线 63.8 · 离线 64.4</div></div>
+  <div class="file"><span class="yr">2024–25</span><h4>DOT · DELTA · Track-On</h4><div class="who"><a class="pl" href="https://arxiv.org/abs/2312.00786">DOT</a> <a class="pl" href="https://arxiv.org/abs/2410.24211">DELTA</a> <a class="pl" href="https://arxiv.org/abs/2501.18487">Track-On</a></div>
+  <p>DOT（Dense Optical Tracking）把稀疏轨迹加光流补成稠密；DELTA 做稠密的 3D 长程跟踪；Track-On 用记忆模块做纯在线跟踪。</p>
+  <div class="aj">DAVIS AJ：DOT 60.1 · DELTA 60.8</div></div>
+  <div class="file"><span class="yr">2025</span><h4>TAPNext / BootsTAPNext</h4><div class="who">DeepMind · <a class="pl" href="https://arxiv.org/abs/2504.05579">2504.05579</a></div>
+  <p>把 TAP 写成「被遮住的 token 逐帧解码」：没有相关体，也没有时间窗口，骨干是 TRecViT（ViT + 状态空间模型 SSM 的循环块）。摘要说很多跟踪启发式会在端到端训练里自己长出来。<a class="cl" href="https://github.com/google-deepmind/tapnet/blob/ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b/tapnet/tapnext/tapnext_torch.py#L128" data-path="tapnet/tapnext/tapnext_torch.py" data-line="128" data-repo="google-deepmind/tapnet" data-commit="ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b">point_query_token:128</a></p></div>
+</div>
+
+<div class="era">▍第四阶段 · 稠密、高分辨率、去相关体、换数据（2025–2026）</div>
+<div class="files">
+  <div class="file key"><span class="yr">2025</span><h4>AllTracker</h4><div class="who">Harley、Guibas 等 · ICCV <a class="pl" href="https://arxiv.org/abs/2506.07310">2506.07310</a></div>
+  <p>一次跟踪<b>所有像素</b>：算查询帧到每一帧的「长程光流」。1/8 网格上迭代，空间靠 2D 卷积传消息，时间靠像素对齐的注意力。1600 万参数，40G 显卡能跟 768×1024。光流数据和点跟踪数据混训是关键。</p></div>
+  <div class="file key"><span class="yr">2026</span><h4>CoWTracker</h4><div class="who">Lai、Vedaldi 等 · Oxford VGG + Meta <a class="pl" href="https://arxiv.org/abs/2602.04877">2602.04877</a></div>
+  <p>标题即主张：<i>Tracking by Warping instead of Correlation</i>。不建相关体，按当前轨迹把目标帧特征「扭」（warp）回查询帧，交给时空 Transformer 判断。骨干是 VGGT（Visual Geometry Grounded Transformer），特征放大到 1/2 分辨率。同一模型还能直接做光流。</p>
+  <div class="aj">DAVIS AJ 65.5（只用 Kubric 训）</div></div>
+  <div class="file key"><span class="yr">2026</span><h4>RoboTrack / RoboTracker</h4><div class="who">AI2 · <a class="pl" href="https://allenai.org/papers/robotrack">论文</a></div>
+  <p>不改模型，改<b>考卷和练习册</b>：307 段真机/人手视频人工标注做 RoboTrack-Bench；MuJoCo 仿真生成 1500 万条点轨迹做 RoboTrack-15M。RoboTracker = AllTracker 换数据重训；RoboTracker-Warp = CoWTracker 换数据重训。</p>
+  <div class="aj">RoboTrack-Bench AJ：CoWTracker 63.87 → 65.98</div></div>
+</div>
+
+<h2 id="s4"><span class="no">04</span>CoTracker：一起跟踪，一起在哪</h2>
+<p><b>小例子。</b>同一个杯子上有 3 个点 A、B、C。第 2 帧 A 被手挡住了，B、C 都往右挪了 5 像素。单独跟 A 的模型只能瞎猜。CoTracker 让 A 在注意力里「看到」B 和 C 往右挪了 5，就会猜 A 也往右挪了 5 左右。</p>
+<p><b>打个比方。</b>盯梢小组里一个人跟丢了，问问旁边的同伴，同伴说「他们往东走了」，就能接着追。</p>
+<p>每一轮迭代，每条轨迹的每一帧是一个 token，网络输出位移的增量：</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi mathvariant="bold">x</mi><mi>t</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msubsup><mo>=</mo><msubsup><mi mathvariant="bold">x</mi><mi>t</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msubsup><mo>+</mo><mi mathvariant="normal">Δ</mi><msubsup><mi mathvariant="bold">x</mi><mi>t</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msubsup><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="normal">Δ</mi><msup><mi mathvariant="bold">x</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><mi mathvariant="normal">Ψ</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mtext>相关特征</mtext><mo separator="true">,</mo><mtext> </mtext><mtext>可见性</mtext><mo separator="true">,</mo><mtext> </mtext><mtext>置信度</mtext><mo separator="true">,</mo><mtext> </mtext><msup><mi mathvariant="bold">x</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\mathbf{x}_t^{(k+1)}=\mathbf{x}_t^{(k)}+\Delta\mathbf{x}_t^{(k)},\qquad \Delta\mathbf{x}^{(k)}=\Psi\big(\text{相关特征},\,\text{可见性},\,\text{置信度},\,\mathbf{x}^{(k)}\big)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2906em;vertical-align:-0.2458em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.4542em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.03148em;">k</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2458em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2906em;vertical-align:-0.2458em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.4542em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.03148em;">k</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2458em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2906em;vertical-align:-0.2458em;"></span><span class="mord">Δ</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.4542em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.03148em;">k</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2458em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">Δ</span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.938em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.03148em;">k</span><span class="mclose mtight">)</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.288em;vertical-align:-0.35em;"></span><span class="mord">Ψ</span><span class="mord"><span class="delimsizing size1">(</span></span><span class="mord text"><span class="mord cjk_fallback">相关特征</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord cjk_fallback">可见性</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord cjk_fallback">置信度</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathbf">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.938em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.03148em;">k</span><span class="mclose mtight">)</span></span></span></span></span></span></span></span></span><span class="mord"><span class="delimsizing size1">)</span></span></span></span></span></span>
+<div class="sym"><b>k</b>：第几轮迭代。<b>x<sub>t</sub><sup>(k)</sup></b>：第 k 轮时猜的第 t 帧位置。<b>Ψ</b>：更新 Transformer（代码里叫 <code>updateformer</code>）。它交替做沿时间的注意力和跨轨迹的注意力。</div>
+<div class="ans" id="a3"><b class="q">Q3 答</b>「一起」在 Transformer 的<b>跨轨迹注意力</b>：同一帧里不同点的 token 互相看。直接让 N 个点两两注意力是 N² 的开销，所以 CoTracker 放了一组可学习的<b>虚拟轨迹</b>（默认 64 条）当中转站：真实点先把信息写给虚拟轨迹，再从虚拟轨迹读回来。代码里这个参数拼成了 <code>virual_tracks</code>：<a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker.py#L416" data-path="cotracker/models/core/cotracker/cotracker.py" data-line="416" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">virual_tracks:416</a>，时间注意力层在 <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker.py#L421" data-path="cotracker/models/core/cotracker/cotracker.py" data-line="421" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">time_blocks:421</a>。CoWTracker 论文也承认，它的空间注意力和 CoTracker 的跨轨迹注意力「概念上等价」。
+</div>
+
+<h2 id="s5"><span class="no">05</span>CoTracker3：模型做减法，数据靠老师</h2>
+<p>CoTracker3 的迭代循环很短：每轮在 4 级金字塔上取 4D 相关 <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L154" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="154" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">corr_volume:154</a>，拼上可见性和置信度，交给 <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L199" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="199" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">updateformer:199</a>，循环本身在 <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L139" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="139" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">iters:139</a>。坐标在 1/stride 的特征网格上算，出来再乘回去 <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L69" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="69" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">stride:69</a>。</p>
+<h3>伪标签怎么打</h3>
+<p><b>小例子。</b>一段没有标注的真视频，随机抽一个老师，比如 TAPIR，让它跑一遍得到轨迹。学生 CoTracker3 学着输出和老师一样的轨迹。下一个 batch 再随机换一个老师。</p>
+<p>代码里正是这样：每个 batch 从老师列表里随机挑一个 <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/train_on_real_data.py#L106" data-path="train_on_real_data.py" data-line="106" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">teacher_model_ind:106</a>，老师有 CoTracker2、只在 Kubric 上训过的 CoTracker3 在线/离线版，还有 TAPIR <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/train_on_real_data.py#L130" data-path="train_on_real_data.py" data-line="130" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">tapir:130</a>。</p>
+<div class="ans" id="a4"><b class="q">Q4 答</b>靠<b>多老师伪标签</b>加<b>更简单的学生</b>。BootsTAP 是用自己给自己打标签，错误容易自我强化，所以需要海量视频去冲淡。CoTracker3 随机换不同架构的老师，各家的错不一样，学生学到的是它们的「共识」。摘要原话是用少 1000 倍的数据就更好；CoWTracker 表 1 里训练数据一栏写作 Kub+15k，对比 BootsTAPIR 的 Kub+15M。DAVIS 上 CoTracker3 在线 63.8，BootsTAPIR 61.4。
+</div>
+
+<h2 id="s6"><span class="no">06</span>AllTracker：把跟踪改写成长程光流</h2>
+<p><b>小例子。</b>一张 384×512 的图有 196,608 个像素。稀疏跟踪器一般跟几千个点。AllTracker 一次把 196,608 个点全跟了，输出是每帧一张 2 通道的「位移图」，和光流长得一样，只是参考帧固定在第 0 帧。</p>
+<p><b>打个比方。</b>与其派侦探一个个盯人，不如在广场上空挂一台摄像机，每个人去哪全记下来。</p>
+<p>流程（全在 1/8 分辨率上）：CNN 编码 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L58" data-path="nets/alltracker.py" data-line="58" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">BasicEncoder:58</a> → 和 RAFT 一样的相关金字塔 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L505" data-path="nets/alltracker.py" data-line="505" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">CorrBlock:505</a> → 迭代 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L524" data-path="nets/alltracker.py" data-line="524" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">iters:524</a>，每轮用 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L563" data-path="nets/alltracker.py" data-line="563" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">update_block:563</a> 更新（空间卷积 + 时间注意力）→ 凸组合放大回原图 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L569" data-path="nets/alltracker.py" data-line="569" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">upsample_data:569</a>。长视频用滑动窗口 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L363" data-path="nets/alltracker.py" data-line="363" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">forward_sliding:363</a>，窗口之间重叠一半。</p>
+<p class="note">CoWTracker 附录表 4（AllTracker 的 7 套考卷，δ<sub>avg</sub>）：AllTracker 平均 71.3，CoTracker3 70.3，CoWTracker 73.6（比 AllTracker 高 2.3）。</p>
+
+<h2 id="s7"><span class="no">07</span>CoWTracker：扭过来看，而不是挨个比</h2>
+<p><b>小例子。</b>查询帧第 0 帧上有一个点 p=(50, 40)。当前猜它在第 5 帧挪了 u=(+6, −2)，也就是在 (56, 38)。相关体的做法：在 (56, 38) 周围 9×9 = 81 个格子挨个比。CoWTracker 的做法：只从第 5 帧的 (56, 38) <b>取一个特征</b>，放回 p 的位置。全图每个点都这么做，第 5 帧就被「扭」成了一张对齐第 0 帧的特征图。</p>
+<span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>G</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi mathvariant="bold">p</mi><mo stretchy="false">)</mo><mo>=</mo><mi mathvariant="normal">sample</mi><mo>⁡</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>F</mi><mi>t</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="bold">p</mi><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi mathvariant="bold">p</mi><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">G_t(\mathbf{p})=\operatorname{sample}\big(F_t,\ \mathbf{p}+u_t(\mathbf{p})\big)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathbf">p</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mop"><span class="mord mathrm">sample</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="delimsizing size1">(</span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">F</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathbf">p</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord"><span class="mord mathnormal">u</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathbf">p</span><span class="mclose">)</span><span class="mord"><span class="delimsizing size1">)</span></span></span></span></span></span>
+<div class="sym"><b>F<sub>t</sub></b>：第 t 帧的特征图。<b>u<sub>t</sub>(p)</b>：当前猜的位移。<b>sample</b>：双线性插值取值。<b>G<sub>t</sub></b>：扭回来的特征图，和第 0 帧像素对齐。猜对了，G<sub>t</sub>(p) 就和 F<sub>0</sub>(p) 很像；猜错了就不像，Transformer 据此给出修正量。</div>
+<p><b>打个比方。</b>拿两张照片叠在一起对着灯看，哪里没对齐一眼就能看出来，不用一格格比。</p>
+<p>代码和公式一一对应：位移从 0 开始，迭代 5 轮 <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L135" data-path="cowtracker/heads/tracking_head.py" data-line="135">warp_iters:135</a>；按 <code>coords + flow</code> 取特征 <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L143" data-path="cowtracker/heads/tracking_head.py" data-line="143">bilinear_sampler:143</a>；把第 0 帧特征、扭回的特征、隐状态、位移拼起来，交给时空交替注意力的视频 Transformer <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L153" data-path="cowtracker/heads/tracking_head.py" data-line="153">refine_net:153</a>；再输出位移增量 <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L162" data-path="cowtracker/heads/tracking_head.py" data-line="162">flow:162</a>，可见性和置信度过 sigmoid <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L174" data-path="cowtracker/heads/tracking_head.py" data-line="174">sigmoid:174</a>。特征来自 VGGT 骨干 <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/models/cowtracker.py#L107" data-path="cowtracker/models/cowtracker.py" data-line="107">aggregator:107</a>，再经 DPT（Dense Prediction Transformer，稠密预测头）放大 <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/models/cowtracker.py#L110" data-path="cowtracker/models/cowtracker.py" data-line="110">feature_extractor:110</a>。</p>
+<div class="ans" id="a5"><b class="q">Q5 答</b>靠<b>迭代</b>加<b>全局注意力</b>。每轮只比一对特征，看起来信息很少；但扭回来的特征图和第 0 帧像素对齐，Transformer 在空间上做自注意力，能同时看到整张图哪些地方对齐了、哪些没有，等于在全局推理对应关系。这个想法来自光流方法 WAFT。省下的相关体内存，让它能在 1/2 分辨率上算（以前多是 1/8），细物体和边界更准。DAVIS AJ 65.5，只用 Kubric 训。
+</div>
+
+<h3>小实验：相关体 vs 扭曲特征，内存差多少</h3>
+<p class="note">本页的简化估算：100 帧、384×512、fp16、特征 128 维、1/8 分辨率时相关半径 4，像素意义上的窗口大小固定（分辨率翻倍时半径也翻倍）。只算一层，和论文图 9 的设置不完全相同，看趋势即可。拖到 1/8 会发现相关体反而比特征对小，所以以前大家在 1/8 上用它没问题；越往高分辨率走，它涨得越快。</p>
+<div class="lab" id="memlab">
+  <label>特征步长 stride：<input type="range" id="ml-s" min="0" max="2" step="1" value="0"> <b id="ml-sv">1/8</b></label>
+  <div>相关体：<b id="ml-cv">-</b></div><div class="bar cv" id="ml-cvb"></div>
+  <div>一对特征图（扭曲法）：<b id="ml-wp">-</b></div><div class="bar" id="ml-wpb"></div>
+  <div id="ml-ratio"></div>
+</div>
+
+<h2 id="s8"><span class="no">08</span>RoboTracker：同一个模型，换一套练习册</h2>
+<p><b>小例子。</b>同一个 CoWTracker，在 RoboTAP（DeepMind 的机器人基准）上 AJ 70.5，换到 RoboTrack-Bench 掉到 63.9。用 Kubric + RoboTrack-15M 各一半重新训练，回到 65.98。</p>
+<p><b>打个比方。</b>一个在城市里练出来的跟踪高手，第一次进工厂，机械臂反光、夹爪挡住工件，全是没见过的情况。给他一本工厂专用练习册，比给他换一副眼镜管用。</p>
+<div class="ans" id="a6"><b class="q">Q6 答</b>因为短板在<b>数据分布</b>。Kubric 是一堆刚体在桌上乱飞，没有机械臂、夹爪、反光金属和接触遮挡。RoboTrack-15M 在 MuJoCo 里把点钉在机器人和物体的刚体上，用渲染深度判断遮挡（比深度靠后 3 cm 以上算看不见），批量算出 1500 万条带真值的轨迹。只换训练数据，RoboTracker-Warp 比 CoWTracker 高约 2.1 AJ。训练入口：<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/cowtracker/train.py#L11" data-path="robotrack/cowtracker/train.py" data-line="11" data-repo="allenai/robotrack" data-commit="fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3">robotrack/cowtracker/train.py:11</a>，评测时 <code>vis × conf ≥ 0.6</code> 算可见：<a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/eval_alltracker.py#L38" data-path="robotrack/eval_alltracker.py" data-line="38" data-repo="allenai/robotrack" data-commit="fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3">eval_alltracker.py:38</a>。细节见 <a href="RoboTrack-论文解读.html">RoboTrack 精读页</a>。
+</div>
+
+<h2 id="s9"><span class="no">09</span>一张表看四个主角</h2>
+<table>
+<tr><th></th><th>CoTracker3</th><th>AllTracker</th><th>CoWTracker</th><th>RoboTracker(-Warp)</th></tr>
+<tr><td>跟多少点</td><td>稀疏，你给的点</td><td>稠密，全部像素</td><td>稠密，全部像素</td><td>同底座模型</td></tr>
+<tr><td>怎么比对</td><td>4D 局部相关</td><td>RAFT 式相关金字塔</td><td>扭曲，无相关体</td><td>同底座模型</td></tr>
+<tr><td>谁做更新</td><td>时间 + 跨点注意力（虚拟轨迹）</td><td>空间卷积 + 时间注意力</td><td>时空交替注意力</td><td>同底座模型</td></tr>
+<tr><td>特征分辨率</td><td>1/4（stride）</td><td>1/8</td><td>1/2</td><td>同底座模型</td></tr>
+<tr><td>训练数据</td><td>Kubric + 1.5 万真视频伪标签</td><td>Kubric + 光流数据等</td><td>Kubric</td><td>Kubric + RoboTrack-15M（1:1）</td></tr>
+<tr><td>主要贡献</td><td>更简单的模型 + 省数据的伪标签</td><td>点跟踪 = 长程光流</td><td>去掉相关体</td><td>机器人考卷 + 仿真练习册</td></tr>
+</table>
+<p class="note">CoTracker3 默认 stride=4、相关半径 3、4 级金字塔：<a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_online.py#L46" data-path="cotracker/models/core/cotracker/cotracker3_online.py" data-line="46" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">stride:46</a>；AllTracker 编码器 stride=8 见 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L58" data-path="nets/alltracker.py" data-line="58" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">BasicEncoder:58</a>；CoWTracker 的 1/2 来自论文 README「stride 2」。</p>
+
+<h2 id="s10"><span class="no">10</span>趋势：三条线索</h2>
+<ol>
+<li><b>从稀疏到稠密。</b>TAPIR、CoTracker 跟你点的几百个点；AllTracker、CoWTracker 一次跟全部像素，点跟踪和光流合成一个任务。</li>
+<li><b>相关体越来越可有可无。</b>TAPTRv2 对稀疏点去掉了相关体，TAPNext 用 token 解码，CoWTracker 用扭曲。共同前提是 Transformer 的全局注意力和更强的预训练骨干（VGGT）。</li>
+<li><b>瓶颈转到数据。</b>BootsTAP、CoTracker3 用真视频伪标签；RoboTrack 用仿真造领域数据。模型结构的差距在缩小：RoboTrack 论文里，CoWTracker 对 CoTracker3 的领先从 RoboTAP 上 4.7 AJ 缩到 RoboTrack-Bench 上 2.1。</li>
+</ol>
+
+<h2 id="s-dg"><span class="no">11</span>线索墙：一段视频进来，四种盯梢方法怎么走</h2>
+<p class="note">红线是数据流向。每张便签下方的蓝色芯片跳到固定 commit 的源码行，红色芯片跳到论文。右下角「✎ 编辑」可以直接改字并保存。</p>
+<div class="wall">
+<div class="dg" id="main-diagram">
+  <svg class="wires" viewBox="0 0 1100 800" aria-hidden="true">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9b1c14"/></marker></defs>
+    <g fill="none" stroke="#b3261e" stroke-width="2.2" marker-end="url(#ah)">
+      <path d="M170,150 C185,150 185,150 200,150"/>
+      <path d="M170,150 C185,150 185,330 200,330"/>
+      <path d="M400,140 C420,140 420,95 440,95"/>
+      <path d="M400,150 C420,150 420,230 440,230"/>
+      <path d="M400,330 C420,330 420,370 440,370"/>
+      <path d="M400,340 C420,340 420,505 440,505"/>
+      <path d="M680,95 C700,95 700,95 720,95"/>
+      <path d="M680,230 C700,230 700,255 720,255"/>
+      <path d="M680,370 C700,370 700,420 720,420"/>
+      <path d="M680,505 C700,505 700,570 720,575"/>
+      <path d="M940,95 C960,95 960,290 980,300"/>
+      <path d="M940,255 C960,255 960,300 980,310"/>
+      <path d="M940,420 C960,420 960,330 980,320"/>
+      <path d="M940,575 C960,575 960,340 980,330"/>
+    </g>
+    <g fill="none" stroke="#2c4a6b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah)">
+      <path d="M250,690 C300,640 700,690 760,650"/>
+      <path d="M560,690 C600,670 720,680 790,650"/>
+      <path d="M860,690 C860,670 860,670 860,650"/>
+    </g>
+  </svg>
+
+  <div class="wl" style="left:420px;top:16px">比对方式</div>
+  <div class="wl" style="left:770px;top:16px">迭代更新器</div>
+  <div class="wl" style="left:205px;top:16px">特征编码</div>
+  <div class="wl" style="left:600px;top:655px">训练数据（蓝虚线 = 喂给谁）</div>
+
+  <div class="nd yel" style="left:20px;top:95px;width:150px">
+    <div class="tg">INPUT</div><div class="nt">视频 + 查询点</div>
+    视频 [T,3,H,W]；稀疏法还要查询点 (t, x, y)。稠密法默认第 0 帧全部像素。
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/models/cowtracker.py#L85" data-path="cowtracker/models/cowtracker.py" data-line="85">forward:85</a>
+  </div>
+
+  <div class="nd" style="left:200px;top:60px;width:200px">
+    <div class="tg">CNN · stride 8</div><div class="nt">卷积编码器</div>
+    TAPIR、CoTracker3、AllTracker 用 ResNet/CNN 抽每帧特征。
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L58" data-path="nets/alltracker.py" data-line="58" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">BasicEncoder:58</a>
+  </div>
+  <div class="nd" style="left:200px;top:250px;width:200px">
+    <div class="tg">VGGT + DPT · stride 2</div><div class="nt">几何预训练骨干</div>
+    CoWTracker 借 VGGT 的多帧 token，DPT 放大到 1/2。
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/models/cowtracker.py#L107" data-path="cowtracker/models/cowtracker.py" data-line="107">aggregator:107</a>
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/models/cowtracker.py#L110" data-path="cowtracker/models/cowtracker.py" data-line="110">feature_extractor:110</a>
+    <a class="pl" href="https://arxiv.org/abs/2503.11651">VGGT</a>
+  </div>
+
+  <div class="nd pnk" style="left:440px;top:40px;width:240px">
+    <div class="tg">TAPIR · 2023</div><div class="nt">全局匹配找初值</div>
+    每帧全图比一遍，最像的位置当起点，再精修。
+    <a class="cl" href="https://github.com/google-deepmind/tapnet/blob/ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b/tapnet/torch/tapir_model.py#L687" data-path="tapnet/torch/tapir_model.py" data-line="687" data-repo="google-deepmind/tapnet" data-commit="ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b">tracks_from_cost_volume:687</a>
+    <a class="pl" href="https://arxiv.org/abs/2306.08637">TAPIR</a>
+  </div>
+  <div class="nd pnk" style="left:440px;top:175px;width:240px">
+    <div class="tg">CoTracker3 / AllTracker</div><div class="nt">局部相关体</div>
+    猜测位置周围半径 r 的窗口里逐格内积；CoTracker3 用 4D 版。
+    <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L154" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="154" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">corr_volume:154</a>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L505" data-path="nets/alltracker.py" data-line="505" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">CorrBlock:505</a>
+  </div>
+  <div class="nd pnk" style="left:440px;top:315px;width:240px">
+    <div class="tg">CoWTracker · 2026</div><div class="nt">扭曲（warp），不建相关体</div>
+    按当前位移从目标帧取一个特征，放回查询帧位置。
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L143" data-path="cowtracker/heads/tracking_head.py" data-line="143">bilinear_sampler:143</a>
+    <a class="pl" href="https://arxiv.org/abs/2602.04877">CoWTracker §3.4</a>
+  </div>
+  <div class="nd pnk" style="left:440px;top:455px;width:240px">
+    <div class="tg">TAPNext · 2025</div><div class="nt">不显式比对：token 解码</div>
+    查询点变成一个可学习 token，和图像 token 一起过循环 ViT。
+    <a class="cl" href="https://github.com/google-deepmind/tapnet/blob/ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b/tapnet/tapnext/tapnext_torch.py#L128" data-path="tapnet/tapnext/tapnext_torch.py" data-line="128" data-repo="google-deepmind/tapnet" data-commit="ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b">point_query_token:128</a>
+  </div>
+
+  <div class="nd blu" style="left:720px;top:40px;width:220px">
+    <div class="tg">TAPIR / PIPs</div><div class="nt">PIPs 式时间精修</div>
+    每个点沿时间单独修正。
+    <a class="cl" href="https://github.com/google-deepmind/tapnet/blob/ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b/tapnet/torch/tapir_model.py#L580" data-path="tapnet/torch/tapir_model.py" data-line="580" data-repo="google-deepmind/tapnet" data-commit="ceedd60bb9f6c9f7c74796e4445aff6c6ddf7c9b">refine_pips:580</a>
+  </div>
+  <div class="nd blu" style="left:720px;top:170px;width:220px">
+    <div class="tg">CoTracker3</div><div class="nt">时间 + 跨点注意力</div>
+    64 条虚拟轨迹做中转，迭代出 Δx。
+    <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L139" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="139" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">iters:139</a>
+    <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker3_offline.py#L199" data-path="cotracker/models/core/cotracker/cotracker3_offline.py" data-line="199" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">updateformer:199</a>
+    <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker.py#L416" data-path="cotracker/models/core/cotracker/cotracker.py" data-line="416" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">virual_tracks:416</a>
+  </div>
+  <div class="nd blu" style="left:720px;top:335px;width:220px">
+    <div class="tg">AllTracker</div><div class="nt">空间卷积 + 时间注意力</div>
+    1/8 网格上迭代，凸组合放大。
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L524" data-path="nets/alltracker.py" data-line="524" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">iters:524</a>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L563" data-path="nets/alltracker.py" data-line="563" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">update_block:563</a>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L569" data-path="nets/alltracker.py" data-line="569" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6">upsample_data:569</a>
+  </div>
+  <div class="nd blu" style="left:720px;top:495px;width:220px">
+    <div class="tg">CoWTracker</div><div class="nt">时空交替 Transformer</div>
+    拼 [F₀, 扭回特征, 隐状态, 位移]，5 轮。
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L135" data-path="cowtracker/heads/tracking_head.py" data-line="135">warp_iters:135</a>
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L153" data-path="cowtracker/heads/tracking_head.py" data-line="153">refine_net:153</a>
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L162" data-path="cowtracker/heads/tracking_head.py" data-line="162">flow:162</a>
+  </div>
+
+  <div class="nd yel" style="left:980px;top:250px;width:110px">
+    <div class="tg">OUTPUT</div><div class="nt">轨迹 + 可见性</div>
+    tracks [T,N,2]<br>vis、conf ∈ [0,1]
+    <a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L174" data-path="cowtracker/heads/tracking_head.py" data-line="174">sigmoid:174</a>
+  </div>
+
+  <div class="nd grn" style="left:120px;top:690px;width:260px">
+    <div class="tg">2022 起 · 人人都用</div><div class="nt">Kubric 合成视频</div>
+    有完美真值，但没有机械臂、反光、接触遮挡。
+    <a class="pl" href="https://arxiv.org/abs/2211.03726">TAP-Vid</a>
+  </div>
+  <div class="nd grn" style="left:420px;top:690px;width:270px">
+    <div class="tg">CoTracker3 · 2024</div><div class="nt">真视频 + 多老师伪标签</div>
+    每个 batch 随机抽一个老师打标签。
+    <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/train_on_real_data.py#L106" data-path="train_on_real_data.py" data-line="106" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">teacher_model_ind:106</a>
+  </div>
+  <div class="nd grn" style="left:730px;top:690px;width:270px">
+    <div class="tg">RoboTrack · 2026</div><div class="nt">RoboTrack-15M 仿真轨迹</div>
+    MuJoCo 刚体上钉点，和 Kubric 1:1 混训。
+    <a class="cl" href="https://github.com/allenai/robotrack/blob/fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3/robotrack/cowtracker/train.py#L11" data-path="robotrack/cowtracker/train.py" data-line="11" data-repo="allenai/robotrack" data-commit="fc5cd87f60fad57c7cbc48c3d09e9aa7b45061a3">robotrack/cowtracker/train.py:11</a>
+  </div>
+</div>
+</div>
+
+<h2 id="s-quiz"><span class="no">12</span>读完做几道题</h2>
+<ol class="quiz">
+  <li><p>某点在第 3 帧被挡住，模型说「看得见」，位置误差 1 像素。它在 AJ 里算 TP、FP 还是 FN？</p>
+  <details><summary>看答案</summary><div>FP。真值是看不见，模型说看得见，不管位置多准都算假阳性。所以「乱说看得见」会被扣分。<a href="#s1">回到第 01 节</a></div></details></li>
+  <li><p>把相关半径 r 从 4 改成 8，每个点每帧要存的相关分数从多少变成多少？</p>
+  <details><summary>看答案</summary><div>(2·4+1)² = 81 → (2·8+1)² = 289，约 3.6 倍。<a href="#s2-corr">回到相关体一节</a></div></details></li>
+  <li><p>如果把 CoTracker 的跨轨迹注意力删掉，只留时间注意力，最可能先在哪种情况下变差？</p>
+  <details><summary>看答案</summary><div>长时间遮挡、出画面。这时单个点自己没有可用的外观线索，只能靠同物体上其他点的运动去推。<a href="#a3">回到 Q3</a> · <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/cotracker/models/core/cotracker/cotracker.py#L416" data-path="cotracker/models/core/cotracker/cotracker.py" data-line="416" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">virual_tracks:416</a></div></details></li>
+  <li><p>CoTracker3 伪标签训练只用一个老师（比如只用 TAPIR），可能出什么问题？</p>
+  <details><summary>看答案</summary><div>学生会学到这个老师的系统性错误，上限被老师卡住。随机换老师能让不同架构的错误互相抵消。<a href="#a4">回到 Q4</a> · <a class="cl" href="https://github.com/facebookresearch/co-tracker/blob/82e02e8029753ad4ef13cf06be7f4fc5facdda4d/train_on_real_data.py#L106" data-path="train_on_real_data.py" data-line="106" data-repo="facebookresearch/co-tracker" data-commit="82e02e8029753ad4ef13cf06be7f4fc5facdda4d">teacher_model_ind:106</a></div></details></li>
+  <li><p>CoWTracker 第一轮迭代时位移初始化为 0，扭回来的特征图是什么？</p>
+  <details><summary>看答案</summary><div>就是目标帧原本的特征图（位置不动地取值）。第一轮相当于直接拿两帧原样对比，之后每轮再按新位移重新扭。<a class="cl" href="https://github.com/facebookresearch/cowtracker/blob/1454f20045d3b514e5b8417907152677f3dba621/cowtracker/heads/tracking_head.py#L135" data-path="cowtracker/heads/tracking_head.py" data-line="135">warp_iters:135</a></div></details></li>
+  <li><p>为什么 CoWTracker 能用 1/2 分辨率，AllTracker 停在 1/8？</p>
+  <details><summary>看答案</summary><div>AllTracker 每轮要建相关金字塔，分辨率翻倍内存约 ×16；CoWTracker 只存一对特征图，分辨率翻倍内存约 ×4。<a href="#memlab">回到小实验</a></div></details></li>
+  <li><p>你要在自己的吸盘换手工位上用点跟踪，手头只有仿真。按本页的线索，先做哪一步最划算？</p>
+  <details><summary>看答案</summary><div>先学 RoboTrack：在仿真里把点钉在工件和末端的刚体上，用渲染深度判遮挡，批量生成带真值的轨迹，与 Kubric 混训现成的 CoWTracker 或 AllTracker。模型先不用改。<a href="#a6">回到 Q6</a></div></details></li>
+</ol>
+
+</div><!-- /doc -->
+<script>
+(function(){
+  var S=[8,4,2], T=100, H=384, W=512, C=128, B=2;
+  var s=document.getElementById('ml-s'); if(!s) return;
+  function fmt(b){return b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(0)+' MB';}
+  function upd(){
+    var st=S[+s.value], P=(H/st)*(W/st), r=4*8/st, win=(2*r+1)*(2*r+1);
+    var cv=T*P*win*B, wp=2*T*P*C*B, mx=T*(H/2)*(W/2)*(2*16+1)*(2*16+1)*B;
+    document.getElementById('ml-sv').textContent='1/'+st;
+    document.getElementById('ml-cv').textContent=fmt(cv)+'（窗口 '+(2*r+1)+'×'+(2*r+1)+'）';
+    document.getElementById('ml-wp').textContent=fmt(wp);
+    document.getElementById('ml-cvb').style.width=Math.max(1,100*cv/mx)+'%';
+    document.getElementById('ml-wpb').style.width=Math.max(1,100*wp/mx)+'%';
+    document.getElementById('ml-ratio').textContent='相关体 / 特征对 = '+(cv/wp).toFixed(1)+' 倍';
+  }
+  s.addEventListener('input',upd); upd();
+})();
+</script>
+<script src="assets/kb-editor.js" data-repo="facebookresearch/cowtracker" data-commit="1454f20045d3b514e5b8417907152677f3dba621" data-db="kb-tap-history"></script>
+<script src="nav.js"></script>
+</body>
+</html>
