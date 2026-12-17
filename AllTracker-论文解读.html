@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AllTracker：把点跟踪改写成「一帧对所有帧」的光流</title>
+<link rel="stylesheet" href="concepts.css">
+<style>
+/* 配色取自光流可视化的色轮：方向 = 色相。纸面是点阵实验记录本。 */
+:root{
+  --paper:#f7f5ef; --ink:#1d2330; --mute:#5e6675; --rule:#d9d4c7;
+  --h0:#e2483d; --h60:#e0a224; --h120:#3f9b4f; --h180:#1f9bb0; --h240:#3d5bd6; --h300:#b143b8;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font:16px/1.78 "PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;
+  background-color:var(--paper);
+  background-image:radial-gradient(circle,#cfc8b6 1px,transparent 1.2px);background-size:22px 22px}
+#doc{max-width:1160px;margin:0 auto;padding:36px 28px 120px}
+h1,h2,h3{font-family:"Songti SC","Noto Serif SC","STSong",serif;letter-spacing:.01em}
+h2{font-size:1.55em;margin:56px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--ink);display:flex;gap:12px;align-items:baseline}
+h2 .no{font-family:var(--mono);font-size:.62em;color:#fff;background:var(--ink);padding:1px 8px;border-radius:4px}
+h3{font-size:1.16em;margin:28px 0 8px}
+p,li{max-width:900px}
+code{font-family:var(--mono);font-size:.88em;background:#ece8dc;padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.6;background:#1d2330;color:#e9e6dc;padding:14px 18px;border-radius:10px;overflow:auto;max-width:900px}
+pre .c{color:#8fa0b5}
+b.k{color:var(--h240)}
+
+/* 头部 */
+header{display:grid;grid-template-columns:1fr 210px;gap:28px;align-items:center;padding:26px 30px;background:#fffdf7;border:1.5px solid var(--ink);border-radius:18px;box-shadow:8px 8px 0 var(--ink)}
+header h1{font-size:2.1em;line-height:1.3;margin:6px 0 10px}
+header .kick{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--mute)}
+header .meta{color:var(--mute);font-size:.94em}
+.wheel{width:190px;height:190px;border-radius:50%;position:relative;
+  background:conic-gradient(from 90deg,var(--h0),var(--h60),var(--h120),var(--h180),var(--h240),var(--h300),var(--h0));
+  -webkit-mask:radial-gradient(circle,transparent 0 22%,#000 23%);mask:radial-gradient(circle,transparent 0 22%,#000 23%)}
+.wheel-wrap{position:relative;text-align:center;font-size:12px;color:var(--mute)}
+.wheel-wrap span{display:block;margin-top:6px;font-family:var(--mono)}
+
+/* 芯片 */
+a.cl,a.pl{font-family:var(--mono);font-size:12.5px;text-decoration:none;padding:1px 7px;border-radius:999px;white-space:nowrap;vertical-align:1px}
+a.cl{color:#17485a;background:#dff1f4;border:1px solid #9fd0da}
+a.cl:hover{background:#c6e8ee}
+a.pl{color:#5b2a63;background:#f3e3f4;border:1px solid #d6aeda}
+a.pl:hover{background:#ead0ec}
+
+/* 数字卡 */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:22px 0 6px}
+.stat{background:#fffdf7;border:1px solid var(--rule);border-top:5px solid var(--c);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-family:var(--mono);font-size:1.45em;line-height:1.2}
+.stat span{font-size:.84em;color:var(--mute)}
+
+/* 问题列表 */
+ol.qs{counter-reset:q;list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:none}
+ol.qs li{counter-increment:q;background:#fffdf7;border:1px solid var(--rule);border-radius:10px;padding:10px 14px 10px 52px;position:relative;max-width:none}
+ol.qs li::before{content:"Q" counter(q);position:absolute;left:12px;top:10px;font-family:var(--mono);font-weight:700;color:var(--h240)}
+ol.qs a{font-size:.88em;white-space:nowrap}
+
+/* 答案框 */
+.ans{margin:16px 0;padding:12px 16px;border-radius:10px;background:#fff1e3;border:1px solid #f2c08f;border-left:5px solid #e07a1f;max-width:900px}
+.ans>b:first-child{color:#b45b10}
+
+/* 对比块 */
+.vs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:1000px}
+.vs>div{background:#fffdf7;border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.vs h4{margin:0 0 6px;font-size:1em}
+.vs .me{border:2px solid var(--h240);box-shadow:4px 4px 0 var(--h240)}
+
+/* 流水线 */
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:18px 0;max-width:1100px}
+.pipe>div{padding:12px 14px;border:1.5px solid var(--ink);margin-left:-1.5px;background:#fffdf7;position:relative}
+.pipe>div:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.pipe>div:last-child{border-radius:0 10px 10px 0}
+.pipe .n{font-family:var(--mono);font-size:12px;color:#fff;padding:0 6px;border-radius:3px}
+.pipe h4{margin:4px 0;font-size:1em}
+.pipe p{font-size:.86em;margin:0;color:var(--mute)}
+
+table{border-collapse:collapse;margin:12px 0;font-size:.92em;background:#fffdf7}
+th,td{border:1px solid var(--rule);padding:6px 10px;text-align:left}
+th{background:#ece8dc;font-weight:600}
+td.num{font-family:var(--mono);text-align:right}
+tr.me td{background:#e6ecfb;font-weight:600}
+
+.note{font-size:.9em;color:var(--mute);border-left:3px solid var(--rule);padding-left:12px;max-width:900px}
+.warn{background:#fbecec;border:1px solid #e9b3b0;border-left:5px solid var(--h0);border-radius:10px;padding:10px 14px;max-width:900px}
+
+/* 架构图 */
+.dg-wrap{overflow-x:auto;padding:6px 0 10px}
+.dg{position:relative;width:1100px;height:660px;margin:0 auto;background:#fffdf7;border:1.5px solid var(--ink);border-radius:16px}
+.dg svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nd{position:absolute;box-sizing:border-box;background:#fff;border:1.5px solid var(--ink);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5}
+.nd .nt{font-weight:700;font-size:14px;margin-bottom:2px}
+.nd .nt::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c,#888);margin-right:6px;vertical-align:1px}
+.nd p{margin:0 0 4px;color:var(--mute);font-size:12.5px}
+.nd a.cl{font-size:11px;padding:0 6px;display:inline-block;margin:1px 2px 1px 0}
+.nd.frame{background:rgba(61,91,214,.05);border:2px dashed var(--h240);border-radius:14px}
+.nd.frame .nt{color:var(--h240)}
+.wl{position:absolute;font-size:11.5px;font-family:var(--mono);color:var(--mute);background:#fffdf7;padding:0 4px}
+
+/* 结尾题 */
+ol.quiz li{margin:12px 0;background:#fffdf7;border:1px solid var(--rule);border-radius:10px;padding:8px 14px}
+ol.quiz p{margin:4px 0}
+details summary{cursor:pointer;color:var(--h240);font-size:.92em}
+details>div{margin-top:6px;padding:8px 12px;background:#f1efe7;border-radius:8px}
+
+@media (max-width:820px){header{grid-template-columns:1fr}.stats,.pipe,.vs,ol.qs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="doc">
+
+<header>
+  <div>
+    <div class="kick">ICCV 2025 · DENSE POINT TRACKING · 精读</div>
+    <h1>AllTracker：把点跟踪改写成「一帧对所有帧」的光流</h1>
+    <p class="meta">Adam W. Harley 等 14 人（Stanford、CMU、Toyota Research Institute、美国陆军研究实验室）。<br>
+    论文 <a class="pl" href="https://arxiv.org/abs/2506.07310">arXiv 2506.07310</a>
+    项目页 <a class="pl" href="https://alltracker.github.io/">alltracker.github.io</a>
+    在线试玩 <a class="pl" href="https://huggingface.co/spaces/aharley/alltracker">HF Demo</a><br>
+    代码（MIT 协议，固定 commit <code>e755313</code>）<a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L9" data-path="nets/alltracker.py" data-line="9">nets/alltracker.py:9</a>
+    权重 <a class="pl" href="https://huggingface.co/aharley/alltracker">HF aharley/alltracker</a></p>
+  </div>
+  <div class="wheel-wrap"><div class="wheel"></div><span>光流色轮：颜色 = 移动方向</span></div>
+</header>
+
+<div class="stats">
+  <div class="stat" style="--c:var(--h240)"><b>16.48M</b><span>参数，CoTracker3 是 25.39M</span></div>
+  <div class="stat" style="--c:var(--h180)"><b>768×1024</b><span>40G 显卡上全像素跟踪</span></div>
+  <div class="stat" style="--c:var(--h120)"><b>66.1</b><span>9 个基准平均 δ<sub>avg</sub>（384×512），CoTracker3 65.0</span></div>
+  <div class="stat" style="--c:var(--h60)"><b>68.9</b><span>TAP-Vid 平均 AJ，CoTracker3 63.1</span></div>
+  <div class="stat" style="--c:var(--h0)"><b>57.9 FPS</b><span>流式模式 512×512，δ<sub>avg</sub> 降到 62.6</span></div>
+</div>
+
+<h2 id="s0"><span class="no">00</span>带着问题读</h2>
+<ol class="qs">
+  <li>AllTracker 跟普通光流、普通点跟踪器差在哪？<a href="#a1">→ 答案</a></li>
+  <li>为什么它能全像素、高分辨率地跑，参数还更少？<a href="#a2">→ 答案</a></li>
+  <li>「像素对齐的时间注意力」是什么，为什么比 CoTracker 的注意力便宜？<a href="#a3">→ 答案</a></li>
+  <li>视频远长于 16 帧时，窗口之间怎么接？查询帧不在开头又怎么办？<a href="#a4">→ 答案</a></li>
+  <li>光流数据只有两帧，凭什么能拿来训练长时跟踪？<a href="#a5">→ 答案</a></li>
+  <li>它的短板是什么，什么场景不该选它？<a href="#a6">→ 答案</a></li>
+</ol>
+
+<h2 id="s1"><span class="no">01</span>它要解决什么</h2>
+<p>任务很朴素：给一段视频，在第一帧（查询帧）上点一个像素，问这个像素在之后每一帧跑到哪里了、还看不看得见。</p>
+<p>以前有两条路，各缺一块：</p>
+<div class="vs">
+  <div><h4>光流（RAFT、SEA-RAFT）</h4>只算相邻两帧之间每个像素怎么动。要拿到长轨迹，只能一帧帧把位移接起来。每一步的小误差会累加（漂移），被遮住时链条也会断。</div>
+  <div><h4>稀疏点跟踪（PIPs、CoTracker3）</h4>一次看很多帧，学会了「被遮住也能猜回来」。可它只跟几百到几千个点，分辨率一高就爆显存。要全像素就得一批批地跑，几分钟才出一张图。</div>
+  <div class="me"><h4>AllTracker</h4>直接算<b>查询帧 → 每一帧</b>的光流（长程光流），每个像素都有一条轨迹。时间方向用注意力传信息，所以也能跨遮挡。</div>
+</div>
+<div class="ans" id="a1"><b>Q1 答</b>　光流比的是「第 t−1 帧 → 第 t 帧」，AllTracker 比的是「第 0 帧 → 第 t 帧」，所以不用把位移首尾相接，没有累积漂移。普通点跟踪器只输出稀疏点，AllTracker 一次输出整张 H×W 的位移图、可见度图和置信度图。论文的说法是：它让「速度和精度相当的稀疏跟踪器」变得多余，但它<b>并不</b>取代光流方法（见 <a href="#a6">Q6</a>）。</div>
+
+<h2 id="s2"><span class="no">02</span>五步流水线</h2>
+<p>先用一个具体尺寸走一遍。输入 16 帧、每帧 384×512。网络在 1/8 分辨率上干活，所以每帧变成 48×64 = 3072 个格点，每个格点就是查询帧上的一个 8×8 像素块。最后再放大回 384×512。</p>
+<div class="pipe">
+  <div><span class="n" style="background:var(--h0)">1</span><h4>编码</h4><p>ConvNeXt-Tiny 前三段，每帧 → 1/8 尺寸、256 维特征。</p></div>
+  <div><span class="n" style="background:var(--h60)">2</span><h4>算相似度</h4><p>查询帧特征和每帧特征做点积，得到 5 层的相关金字塔。</p></div>
+  <div><span class="n" style="background:var(--h120)">3</span><h4>初始化</h4><p>位置 = 原地不动的网格，可见度、置信度 = 0。</p></div>
+  <div><span class="n" style="background:var(--h180)">4</span><h4>迭代细化 ×4</h4><p>查相关 → 时间注意力 + 2D 卷积交替 → 输出修正量，加到旧值上。</p></div>
+  <div><span class="n" style="background:var(--h240)">5</span><h4>上采样 ×8</h4><p>每个像素取周围 3×3 格点的加权平均，回到原分辨率。</p></div>
+</div>
+
+<h3 id="s2-1">① 编码：ConvNeXt 改成步长 8</h3>
+<p>主干是预训练的 ConvNeXt-Tiny，只用前三段（12.72M 参数）<a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L66" data-path="nets/alltracker.py" data-line="66">alltracker.py:66</a>。原版第三段步长是 2，作者把它改成步长 1：把 2×2 的卷积核用双三次插值放大成 3×3，再乘 4/9 补偿面积变化。这样输出停在 1/8。随后一个 1×1 卷积把 384 维压到 256 维 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L223" data-path="nets/alltracker.py" data-line="223">alltracker.py:223</a>。代码里这 256 维被劈成两半：128 维 <code>flowfeat</code> 随迭代更新，128 维 <code>ctxfeat</code> 加上时间位置编码后保持不变 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L518" data-path="nets/alltracker.py" data-line="518">alltracker.py:518</a>。</p>
+<p>查询帧的特征只算一次，然后复制 S=16 份，每个时间步一份 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L498" data-path="nets/alltracker.py" data-line="498">alltracker.py:498</a>。从这里开始，所有张量都对齐在查询帧的网格上：第 t 帧、格点 (i,j) 存的永远是「查询帧上 (i,j) 这个点在第 t 帧的状态」。</p>
+
+<h3 id="s2-2">② 相关金字塔：一堆热力图</h3>
+<p>第 t 帧的特征图先用平均池化缩成 5 层（步长 1、2、4、8、16）。查询帧每个格点的特征向量，和每层每个位置做点积 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L81" data-path="nets/blocks.py" data-line="81">blocks.py:81</a>。结果可以理解成：每个被跟踪的格点、每个时间步、每个尺度，各有一张热力图。目标在哪儿，热力图在哪儿就亮。</p>
+<p>每轮迭代时，以当前位置 p 为中心，在每层取一个 9×9 的小块（半径 R=4）<a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L95" data-path="nets/blocks.py" data-line="95">blocks.py:95</a>，5 层拼起来是 5 × 81 = 405 个数。</p>
+
+<h3 id="s2-3">③ ④ 迭代细化：网络的核心</h3>
+<p>每个格点、每个时间步，送进细化模块的东西如下（论文合计 665 通道）：</p>
+<table>
+  <tr><th>符号</th><th>是什么</th><th>长度</th></tr>
+  <tr><td>f</td><td>查询帧在这个格点的特征</td><td class="num">256</td></tr>
+  <tr><td>v, c</td><td>当前的可见度、置信度（先过 sigmoid）</td><td class="num">2</td></tr>
+  <tr><td>m = p − p<sub>0</sub></td><td>当前估计位置 p 减去它在查询帧的起点 p<sub>0</sub>，即相对查询帧的位移</td><td class="num">2</td></tr>
+  <tr><td>q</td><td>在 p 周围从 5 层金字塔取出的相关值</td><td class="num">405</td></tr>
+  <tr><td colspan="2"><b>合计</b></td><td class="num"><b>665</b></td></tr>
+</table>
+<p>模块 <code>RelUpdateBlock</code> <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L1275" data-path="nets/blocks.py" data-line="1275">blocks.py:1275</a> 先把这些拼起来压成 128 维，再交替过 3 组「时间块 + 空间块」<a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L1285" data-path="nets/blocks.py" data-line="1285">blocks.py:1285</a>：</p>
+<ul>
+  <li><b>空间块</b>：一个 2D ConvNeXt 块，在 48×64 的网格上让相邻格点互通消息。相邻像素通常一起动，卷积天然擅长这个。</li>
+  <li><b>时间块</b>：一个 Transformer 块，只沿时间轴做注意力。代码一句话说清：把张量从 <code>(b s) c h w</code> 改成 <code>(b h w) c s</code> <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L233" data-path="nets/blocks.py" data-line="233">blocks.py:233</a>，于是每个格点自己是一条长 16 的序列。</li>
+</ul>
+<p>然后两个小卷积头输出修正量 δm（2 维）和 δ(v,c)（2 维），直接加到旧值上 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L567" data-path="nets/alltracker.py" data-line="567">alltracker.py:567</a>：x<sub>新</sub> = x<sub>旧</sub> + δx。可见度、置信度的加法在 logit 上做。位置更新后，下一轮就在新位置重新查相关值。这个循环跑 4 次，权重共享 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L524" data-path="nets/alltracker.py" data-line="524">alltracker.py:524</a>。</p>
+
+<div class="ans" id="a3"><b>Q3 答</b>　「像素对齐」指注意力只在<b>同一个格点的 16 个时间步</b>之间做，不跨格点。因为所有张量都对齐在查询帧网格上，同一格点的 16 个 token 正好是同一个物理点在 16 帧里的状态。每个格点的代价是 16² = 256 次配对，和格点数成线性。空间方向的信息交给 2D 卷积传。CoTracker 系列要让点与点之间也做注意力（借助虚拟 token），点一多就贵；AllTracker 把「跨点」这件事换成了便宜的卷积。消融里，这个 Transformer 时间块（56.8）比 MLP-Mixer（56.1）、Conv-1D（55.8）、ConvNeXt-1D（54.6）都好。</div>
+
+<h3 id="s2-4">⑤ 凸组合上采样</h3>
+<p>这一步照搬 RAFT。网络为每个 1/8 格点再输出 9×64 个权重 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L77" data-path="nets/alltracker.py" data-line="77">alltracker.py:77</a>。格点放大成 8×8 = 64 个像素，每个像素对周围 3×3 = 9 个格点的值做 softmax 加权平均 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L139" data-path="nets/alltracker.py" data-line="139">alltracker.py:139</a>。位移值同时乘 8，换回原图像素单位。位移、可见度、置信度用同一组权重放大。</p>
+
+<div class="ans" id="a2"><b>Q2 答</b>　三个原因。① 几乎所有计算在 1/8 分辨率上：768×1024 的图只有 96×128 = 12288 个格点，最后一步才放大。② 空间方向用 2D 卷积，时间方向只在每个格点内部做长 16 的注意力，没有「所有点两两注意」。③ 主干只取 ConvNeXt-Tiny 前三段，细化模块又是 4 轮共享权重。合起来 16.48M 参数，在 40G 显卡上能跑 768×1024。分辨率提高，精度还在涨：9 基准平均从 66.1（384×512）到 68.3（448×768）再到 69.5（768×1024）。</div>
+
+<h2 id="s3"><span class="no">03</span>长视频：滑动窗口</h2>
+<p>一次只能看 S=16 帧。更长的视频按窗口滑过去，每次前进 8 帧（<code>stride = S // 2</code>）<a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L368" data-path="nets/alltracker.py" data-line="368">alltracker.py:368</a>。举例：窗口 A 是第 1–16 帧，窗口 B 是第 9–24 帧。</p>
+<ul>
+  <li>窗口 B 的前 8 帧（9–16）直接拿窗口 A 算好的位移、可见度当初值；后 8 帧（17–24）全部复制第 16 帧的估计当初值 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L445" data-path="nets/alltracker.py" data-line="445">alltracker.py:445</a>。</li>
+  <li>特征图也只给新来的 8 帧算，重叠的 8 帧沿用 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L447" data-path="nets/alltracker.py" data-line="447">alltracker.py:447</a>。</li>
+  <li>查询帧（第 0 帧）的特征只在开头算一次，每个窗口都拿它去比 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L434" data-path="nets/alltracker.py" data-line="434">alltracker.py:434</a>。所以每个窗口算的都是「第 0 帧 → 第 t 帧」，不是「上一窗口 → 这一窗口」。</li>
+</ul>
+<div class="ans" id="a4"><b>Q4 答</b>　窗口长 16、步长 8，重叠一半。新窗口用旧窗口重叠部分的结果做初值，再把最后一帧的估计复制给新的 8 帧，然后照常细化 4 轮。比较对象始终是查询帧，所以窗口之间不会像光流链那样串联累积误差；初值只是起点，细化会重新查相关。查询帧不在开头时，demo 的做法是跑两次：从查询帧往后跑一次，再把「开头到查询帧」这段倒过来跑一次，翻转回来拼上 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/demo.py#L133" data-path="demo.py" data-line="133">demo.py:133</a>。</div>
+<p class="note">流式实时模式是同一个滑窗机制，代价是精度：512×512 下 57.9 FPS，δ<sub>avg</sub> 从 66.1 降到 62.6。对照 BootsTAPIR 的实时版是 21.4 FPS、62.2。</p>
+
+<h2 id="s4"><span class="no">04</span>训练：光流数据和点跟踪数据混着喂</h2>
+<h3>损失</h3>
+<p>三项，每一轮迭代的输出都算，越靠后的轮次权重越大（γ = 0.8，第 k 轮乘 γ<sup>K−k</sup>）：</p>
+<table>
+  <tr><th>项</th><th>比较的是什么</th><th>代码</th></tr>
+  <tr><td>轨迹 L1</td><td>预测位置 P<sub>k</sub> 和真值 P̂ 逐点相减取绝对值。可见点权重高，被遮挡点权重低</td><td><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/train_stage2.py#L410" data-path="train_stage2.py" data-line="410">train_stage2.py:410</a></td></tr>
+  <tr><td>可见度 BCE</td><td>预测可见度 V 和真值 0/1 标签 V̂</td><td><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/utils/loss.py#L89" data-path="utils/loss.py" data-line="89">loss.py:89</a></td></tr>
+  <tr><td>置信度 BCE</td><td>预测置信度 C 和「预测位置与真值距离 &lt; 12 像素」这个 0/1 标签</td><td><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/utils/loss.py#L134" data-path="utils/loss.py" data-line="134">loss.py:134</a></td></tr>
+</table>
+<p class="warn"><b>论文与代码有一处对不上。</b>论文公式 (1) 写可见点权重 1、遮挡点 1/5，再整体乘 α = 0.05，即遮挡点实际权重 0.01。<code>train_stage2.py:410</code> 里写的是可见 ×0.05、遮挡 ×0.02，遮挡点是可见点的 2/5。复现时以代码为准。</p>
+<p>稀疏标注的数据集（只有几个点有真值）怎么监督整张图？在真值点的坐标处从预测图里采样：轨迹用双线性采样，可见度、置信度用最近邻采样，只在这些点上算损失。</p>
+
+<h3>两阶段与数据</h3>
+<table>
+  <tr><th>阶段</th><th>数据</th><th>步数</th><th>学习率</th></tr>
+  <tr><td>1</td><td>Kubric（合成点跟踪）</td><td class="num">200k</td><td class="num">5e-4</td></tr>
+  <tr><td>2</td><td>点跟踪：Kubric、DynamicReplica、PointOdyssey；<br>光流：FlyingChairs、FlyingThings3D、Monkaa、Driving、AutoFlow、Spring、VIPER、HD1K、KITTI、TartanAir；<br>由光流链出的轨迹：FlyingThings++、Monkaa++、Driving++、Spring++。各数据集均匀抽样</td><td class="num">400k</td><td class="num">1e-5</td></tr>
+</table>
+<p>硬件 8 张 A100-40G。两个阶段的脚本分别是 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/train_stage1.py#L1" data-path="train_stage1.py" data-line="1">train_stage1.py</a> 和 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/train_stage2.py#L995" data-path="train_stage2.py" data-line="995">train_stage2.py:995</a>。</p>
+<div class="ans" id="a5"><b>Q5 答</b>　因为 AllTracker 的输出本来就是「查询帧 → 第 t 帧」的光流。一对光流样本就是窗口长度为 2 的特例：第 0 帧是查询帧，第 1 帧是目标帧，真值是整张稠密位移图。时间块用的是 Transformer，序列长 2 也能跑；如果用核大小 3 的 1D 卷积，长度 2 就不行，这也是作者选 Transformer 的理由之一。光流数据带来的是真实场景和稠密监督（KITTI 街景、HD1K），补上 Kubric 合成数据的不足。效果：只用 Kubric 的 AllTracker-Kub 平均 64.8，加上混合数据 66.1；Tiny 版从 62.3 到 63.3。</div>
+
+<h2 id="s5"><span class="no">05</span>结果与消融</h2>
+<h3>9 个基准，δ<sub>avg</sub>，384×512</h3>
+<p class="note">δ<sub>avg</sub>：在 256×256 尺度下，预测点离真值小于 k 像素就算对，k 取 1、2、4、8、16，五个准确率取平均，满分 100。</p>
+<table>
+  <tr><th>方法</th><th>参数(M)</th><th>DAVIS</th><th>RGB-Stacking</th><th>RoboTAP</th><th>EgoPoints</th><th>平均</th></tr>
+  <tr><td>SEA-RAFT（光流）</td><td class="num">19.66</td><td class="num">48.7</td><td class="num">85.7</td><td class="num">67.6</td><td class="num">44.0</td><td class="num">48.7</td></tr>
+  <tr><td>DELTA（稠密跟踪）</td><td class="num">59.17</td><td class="num">75.3</td><td class="num">83.0</td><td class="num">74.8</td><td class="num">40.3</td><td class="num">59.7</td></tr>
+  <tr><td>BootsTAPIR</td><td class="num">54.70</td><td class="num">67.9</td><td class="num">81.0</td><td class="num">78.2</td><td class="num">56.8</td><td class="num">60.9</td></tr>
+  <tr><td>CoTracker3</td><td class="num">25.39</td><td class="num">77.1</td><td class="num">84.2</td><td class="num">81.6</td><td class="num">60.4</td><td class="num">65.0</td></tr>
+  <tr><td>AllTracker-Tiny</td><td class="num">6.29</td><td class="num">74.3</td><td class="num">88.1</td><td class="num">80.7</td><td class="num">58.3</td><td class="num">63.3</td></tr>
+  <tr class="me"><td>AllTracker</td><td class="num">16.48</td><td class="num">76.3</td><td class="num">90.0</td><td class="num">83.4</td><td class="num">62.5</td><td class="num">66.1</td></tr>
+</table>
+<p>两个机器人数据集（RGB-Stacking 机械臂堆积木、RoboTAP）上 AllTracker 领先最明显。DAVIS 上反而比 CoTracker3 低 0.8。TAP-Vid 上的 AJ（位置和遮挡判断一起算）：68.9 对 63.1；遮挡判断准确率 91.5 对 89.3。</p>
+
+<h3>消融（缩短训练，只能互相比）</h3>
+<table>
+  <tr><th>改动</th><th>精度</th><th>结论</th></tr>
+  <tr><td>默认：Transformer 时间块、位移相对第 0 帧、预训练 ConvNeXt、L1、3 组块、R=4、5 层</td><td class="num">56.8</td><td>基线</td></tr>
+  <tr><td>位移改成相对上一帧（t−1 → t）</td><td class="num">56.4</td><td>相对查询帧更好</td></tr>
+  <tr><td>位移加正弦位置编码</td><td class="num">54.8</td><td>编码反而有害</td></tr>
+  <tr><td>ConvNeXt 从零训练</td><td class="num">54.9</td><td>预训练很重要</td></tr>
+  <tr><td>换 RAFT 的 BasicEncoder</td><td class="num">56.1</td><td>略差（Tiny 版用的就是它）</td></tr>
+  <tr><td>L1 换 Huber（CoTracker3、TAPIR 推荐）</td><td class="num">54.9</td><td>这里 L1 更好</td></tr>
+  <tr><td>训练时打乱帧顺序</td><td class="num">56.3</td><td>时间连续性有一点用</td></tr>
+</table>
+
+<h2 id="s6"><span class="no">06</span>优点、局限与怎么用</h2>
+<h3>优点</h3>
+<ul>
+  <li><b>全像素</b>：每个像素都有轨迹、可见度、置信度。论文 Fig.4 里稀疏跟踪器要几分钟才能凑出一张稠密图，它不到 1 秒。</li>
+  <li><b>高分辨率</b>：40G 显卡跑 768×1024，而且分辨率越高越准。</li>
+  <li><b>小</b>：16.48M 参数，Tiny 版 6.29M 仍有 63.3 平均分，接近 CoTracker3。</li>
+  <li><b>快</b>：吞吐接近光流模型（论文 Fig.3）；流式模式 57.9 FPS。</li>
+  <li><b>空间一致</b>：2D 卷积让相邻像素的运动连贯，没有稀疏跟踪器常见的斑块状错误。</li>
+  <li><b>能吃光流数据</b>：训练数据来源比纯点跟踪器宽很多。</li>
+  <li><b>开源完整</b>：MIT 协议，有训练代码、两阶段脚本、权重、<code>torch.hub</code> 入口和在线 demo。</li>
+</ul>
+<div class="ans" id="a6"><b>Q6 答</b>　① <b>不是更好的光流</b>：Sintel 测试集端点误差 clean 1.673 / final 3.244，不如 SEA-RAFT 的 1.309 / 2.601，作者认为短程运动欠拟合。② <b>窗口只有 16 帧</b>：长时间遮挡（远超 8 帧）的恢复能力受限。③ <b>没有 3D 或物理约束</b>，只在图像平面上算。④ <b>显存和内存</b>：高分辨率要 40G 显卡；输出是 T×2×H×W 的整块张量放在 CPU 上，600 帧 768×1024 的位移图单份就约 3.8 GB（600×2×768×1024×4 字节）。⑤ <b>训练数据里几乎没有机械臂抓取画面</b>，夹爪、吸盘遮挡物体这种情况要自己验证。只需要少数几个点、又要求实时，CoTracker3 在线版或流式 AllTracker 都可以；只需要相邻帧运动，用 SEA-RAFT。</div>
+
+<h3>最小用法</h3>
+<pre><span class="c"># hubconf.py:8 —— 自动从 HF 下载 alltracker.pth</span>
+import torch
+model = torch.hub.load('aharley/alltracker', 'alltracker').cuda()
+
+<span class="c"># rgbs: [1, T, 3, H, W]，像素值 0–255（alltracker.py:371 内部做归一化）</span>
+flows, visconfs, _, _ = model.forward_sliding(rgbs, iters=4)
+<span class="c"># flows:    [1, T, 2, H, W]  每个像素相对第 0 帧的位移（存在 CPU 上）</span>
+<span class="c"># visconfs: [1, T, 2, H, W]  可见度、置信度，已过 sigmoid</span>
+trajs = flows + grid_xy      <span class="c"># 加上像素网格坐标 = 绝对位置，见 demo.py:132</span></pre>
+<p>入口 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/hubconf.py#L8" data-path="hubconf.py" data-line="8">hubconf.py:8</a>，滑窗推理 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L363" data-path="nets/alltracker.py" data-line="363">alltracker.py:363</a>，demo 画点时用置信度阈值 0.1 <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/demo.py#L267" data-path="demo.py" data-line="267">demo.py:267</a>。</p>
+
+<h3>和本库的联系</h3>
+<p><a href="RoboTrack-论文解读.html">RoboTrack</a> 的小号跟踪器 RoboTracker 就是在 AllTracker 上用机器人仿真数据继续训练得到的；评测时可见度概率低于 0.6 算看不见。对吸盘放料盘这类任务，可以开头用分割模型圈出料盘，再用 AllTracker 跟踪料盘上的点，配合深度估计料盘的位移。</p>
+
+<h2 id="s-dg"><span class="no">07</span>架构图</h2>
+<p class="note">右下角「✎ 编辑」可直接改字，「保存」或 ⌘/Ctrl+S 写回本文件。每个框里的芯片链到固定 commit 的源码行。</p>
+<div class="dg-wrap">
+<div class="dg" id="main-diagram">
+  <svg class="wires" viewBox="0 0 1100 660" aria-hidden="true">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1d2330"/></marker></defs>
+    <g fill="none" stroke="#1d2330" stroke-width="1.6" marker-end="url(#ar)">
+      <path d="M200,75 H248"/>
+      <path d="M460,75 H508"/>
+      <path d="M720,75 H768"/>
+      <path d="M920,150 V198"/>
+      <path d="M768,262 H722"/>
+      <path d="M615,150 V188"/>
+      <path d="M370,300 V328"/>
+      <path d="M470,370 H498"/>
+      <path d="M600,328 V302"/>
+      <path d="M722,240 C745,240 745,235 768,235" stroke-dasharray="5 4"/>
+      <path d="M700,300 C760,330 760,390 768,400"/>
+      <path d="M920,460 V498"/>
+      <path d="M220,280 H248"/>
+    </g>
+  </svg>
+
+  <div class="nd" style="left:20px;top:30px;width:180px;--c:var(--h0)">
+    <div class="nt">输入视频</div>
+    <p>[1,T,3,H,W]，0–255；第 0 帧为查询帧</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L363" data-path="nets/alltracker.py" data-line="363">alltracker.py:363</a>
+  </div>
+
+  <div class="nd" style="left:250px;top:30px;width:210px;--c:var(--h0)">
+    <div class="nt">ConvNeXt-Tiny 编码</div>
+    <p>前三段，第三段步长改 1 → 1/8 尺寸；1×1 卷积到 256 维</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L66" data-path="nets/alltracker.py" data-line="66">alltracker.py:66</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L223" data-path="nets/alltracker.py" data-line="223">:223</a>
+  </div>
+
+  <div class="nd" style="left:510px;top:30px;width:210px;--c:var(--h60)">
+    <div class="nt">查询帧特征 ×S</div>
+    <p>只算一次，复制 16 份；劈成 flowfeat / ctxfeat，ctx 加时间编码</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L498" data-path="nets/alltracker.py" data-line="498">alltracker.py:498</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L518" data-path="nets/alltracker.py" data-line="518">:518</a>
+  </div>
+
+  <div class="nd" style="left:770px;top:30px;width:300px;--c:var(--h60)">
+    <div class="nt">相关金字塔 CorrBlock</div>
+    <p>查询帧特征 · 第 t 帧特征 点积；第 t 帧池化成 5 层（1,2,4,8,16）</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L81" data-path="nets/blocks.py" data-line="81">blocks.py:81</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L505" data-path="nets/alltracker.py" data-line="505">alltracker.py:505</a>
+  </div>
+
+  <div class="nd" style="left:770px;top:200px;width:300px;--c:var(--h120)">
+    <div class="nt">在当前位置 p 查表</div>
+    <p>每层取 9×9（R=4）→ 5×81 = 405 维相关值 q</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L95" data-path="nets/blocks.py" data-line="95">blocks.py:95</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L528" data-path="nets/alltracker.py" data-line="528">alltracker.py:528</a>
+  </div>
+
+  <div class="nd frame" style="left:250px;top:190px;width:470px;height:250px;--c:var(--h240)">
+    <div class="nt">迭代细化 ×4（共享权重）</div>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L524" data-path="nets/alltracker.py" data-line="524">alltracker.py:524</a>
+  </div>
+
+  <div class="nd" style="left:270px;top:235px;width:200px;--c:var(--h180)">
+    <div class="nt">拼接压缩</div>
+    <p>f, v, c, m, q → 128 维</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L1275" data-path="nets/blocks.py" data-line="1275">blocks.py:1275</a>
+  </div>
+
+  <div class="nd" style="left:270px;top:330px;width:200px;--c:var(--h180)">
+    <div class="nt">时间块 ×3</div>
+    <p>每个格点内部沿 16 帧做注意力</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L233" data-path="nets/blocks.py" data-line="233">blocks.py:233</a>
+  </div>
+
+  <div class="nd" style="left:500px;top:330px;width:200px;--c:var(--h180)">
+    <div class="nt">空间块 ×3</div>
+    <p>2D ConvNeXt，与时间块交替</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L263" data-path="nets/blocks.py" data-line="263">blocks.py:263</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/blocks.py#L1285" data-path="nets/blocks.py" data-line="1285">:1285</a>
+  </div>
+
+  <div class="nd" style="left:500px;top:235px;width:200px;--c:var(--h240)">
+    <div class="nt">修正头</div>
+    <p>δm、δ(v,c)，加到旧值上</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L83" data-path="nets/alltracker.py" data-line="83">alltracker.py:83</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L567" data-path="nets/alltracker.py" data-line="567">:567</a>
+  </div>
+
+  <div class="nd" style="left:770px;top:360px;width:300px;--c:var(--h300)">
+    <div class="nt">凸组合上采样 ×8</div>
+    <p>每像素对周围 3×3 格点做 softmax 加权，位移 ×8</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L77" data-path="nets/alltracker.py" data-line="77">alltracker.py:77</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L139" data-path="nets/alltracker.py" data-line="139">:139</a>
+  </div>
+
+  <div class="nd" style="left:770px;top:500px;width:300px;--c:var(--h300)">
+    <div class="nt">全分辨率输出</div>
+    <p>位移 [T,2,H,W]；可见度、置信度过 sigmoid</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L416" data-path="nets/alltracker.py" data-line="416">alltracker.py:416</a>
+  </div>
+
+  <div class="nd" style="left:20px;top:200px;width:200px;--c:var(--h120)">
+    <div class="nt">滑动窗口</div>
+    <p>S=16、步长 8；重叠 8 帧沿用，新 8 帧复制最后估计</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L368" data-path="nets/alltracker.py" data-line="368">alltracker.py:368</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L445" data-path="nets/alltracker.py" data-line="445">:445</a>
+  </div>
+
+  <div class="nd" style="left:20px;top:500px;width:210px;--c:var(--h0)">
+    <div class="nt">训练损失</div>
+    <p>轨迹 L1（可见 0.05 / 遮挡 0.02）+ 可见度 BCE + 置信度 BCE（12 px）</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/train_stage2.py#L410" data-path="train_stage2.py" data-line="410">train_stage2.py:410</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/utils/loss.py#L134" data-path="utils/loss.py" data-line="134">loss.py:134</a>
+  </div>
+
+  <div class="nd" style="left:250px;top:500px;width:220px;--c:var(--h60)">
+    <div class="nt">查询帧在中间</div>
+    <p>往后跑一次，倒序往前跑一次，再拼起来</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/demo.py#L133" data-path="demo.py" data-line="133">demo.py:133</a>
+  </div>
+
+  <div class="nd" style="left:500px;top:500px;width:220px;--c:var(--h240)">
+    <div class="nt">权重与入口</div>
+    <p>torch.hub 从 HF 下载 alltracker.pth；Tiny 版用 BasicEncoder</p>
+    <a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/hubconf.py#L3" data-path="hubconf.py" data-line="3">hubconf.py:3</a><a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/demo.py#L276" data-path="demo.py" data-line="276">demo.py:276</a>
+  </div>
+
+  <div class="wl" style="left:930px;top:165px">特征</div>
+  <div class="wl" style="left:726px;top:268px">q 405</div>
+  <div class="wl" style="left:622px;top:160px">f + 时间编码</div>
+  <div class="wl" style="left:728px;top:212px">新 p 再查</div>
+  <div class="wl" style="left:930px;top:470px">×4 轮后</div>
+  <div class="wl" style="left:224px;top:258px">初值</div>
+  <div class="wl" style="left:742px;top:328px">权重</div>
+  <div class="wl" style="left:20px;top:620px">论文 <a class="pl" href="https://arxiv.org/abs/2506.07310">arXiv 2506.07310 §3</a></div>
+</div>
+</div>
+
+<h2 id="s-quiz"><span class="no">08</span>读完做几道题</h2>
+<ol class="quiz">
+  <li><p>输入 768×1024，细化模块在多大的网格上工作？每个时间步有多少个格点？</p>
+    <details><summary>看答案</summary><div>1/8 尺寸，96×128 = 12288 个格点。每个格点对应查询帧上一个 8×8 像素块。<a href="#s2">回到正文</a></div></details></li>
+  <li><p>665 通道是怎么凑出来的？</p>
+    <details><summary>看答案</summary><div>特征 f 256 + 可见度和置信度 2 + 位移 m 2 + 相关值 q 405（5 层 × 9×9）= 665。<a href="#s2-3">回到正文</a></div></details></li>
+  <li><p>为什么位移要写成「相对第 0 帧」，而不是「相对上一帧」？</p>
+    <details><summary>看答案</summary><div>消融 56.8 对 56.4。相对第 0 帧时，问题就是长程光流，不需要首尾相接，没有累积漂移，也能直接拿光流数据训练。<a href="#s5">回到消融</a></div></details></li>
+  <li><p>第二个窗口（第 9–24 帧）开始细化前，第 17–24 帧的位移初值是什么？</p>
+    <details><summary>看答案</summary><div>全部复制第 16 帧（上一窗口最后一帧）的估计。第 9–16 帧沿用上一窗口的结果。<a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/nets/alltracker.py#L445" data-path="nets/alltracker.py" data-line="445">alltracker.py:445</a></div></details></li>
+  <li><p>置信度的训练标签是怎么定的？它和可见度有什么不同？</p>
+    <details><summary>看答案</summary><div>置信度标签 = 预测位置和真值的距离是否小于 12 像素；可见度标签 = 这个点在该帧有没有被挡住。一个点可以可见但跟错了（可见度 1、置信度 0）。<a class="cl" href="https://github.com/aharley/alltracker/blob/e7553135e7b361590dbccd10e2b274b024f41cd6/utils/loss.py#L134" data-path="utils/loss.py" data-line="134">loss.py:134</a></div></details></li>
+  <li><p>论文和代码里，被遮挡点的轨迹损失权重分别是可见点的几分之几？</p>
+    <details><summary>看答案</summary><div>论文公式 (1) 是 1/5；代码 <code>train_stage2.py:410</code> 是 0.02 / 0.05 = 2/5。<a href="#s4">回到训练</a></div></details></li>
+  <li><p>为什么时间块选 Transformer，而不是 1D 卷积？给两个理由。</p>
+    <details><summary>看答案</summary><div>① 精度最好（56.8，Conv-1D 55.8）。② 序列长度可变，光流样本长度只有 2，核大小 3 的卷积用不了。<a href="#a3">回到 Q3</a></div></details></li>
+  <li><p>只想要相邻两帧的精确光流，该选 AllTracker 还是 SEA-RAFT？</p>
+    <details><summary>看答案</summary><div>SEA-RAFT。Sintel 上 SEA-RAFT 1.309 / 2.601，AllTracker 1.673 / 3.244。<a href="#a6">回到 Q6</a></div></details></li>
+</ol>
+
+</div><!-- /doc -->
+<script src="assets/kb-editor.js" data-repo="aharley/alltracker" data-commit="e7553135e7b361590dbccd10e2b274b024f41cd6" data-db="alltracker-paper"></script>
+<script src="nav.js"></script>
+</body>
+</html>
