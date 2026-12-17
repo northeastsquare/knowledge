@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>π1 · 动作原生预训练与 7 分钟任务时长</title>
+<link rel="stylesheet" href="concepts.css">
+<style>
+:root{
+  --paper:#f4f1e8; --card:#fffdf7; --ink:#1c232e; --mute:#5d6672; --rule:#d9d2c0;
+  --teal:#0f7b6c; --teal-l:#d7efe9; --amber:#c9781a; --amber-l:#fbeed9; --red:#b8432f;
+  --mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 var(--sans);
+  background-image:linear-gradient(transparent 31px,rgba(15,123,108,.06) 32px);background-size:100% 32px}
+#doc{max-width:980px;margin:0 auto;padding:36px 28px 120px}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:.02em}
+h2{margin:56px 0 12px;font-size:26px;display:flex;align-items:baseline;gap:12px}
+h2 .no{font:600 13px var(--mono);color:var(--paper);background:var(--teal);padding:2px 8px;border-radius:4px}
+h3{font-size:19px;margin:28px 0 6px}
+p{margin:10px 0}
+a{color:var(--teal)}
+code{font-family:var(--mono);font-size:.88em;background:#ece6d6;padding:1px 5px;border-radius:4px}
+
+/* 秒表式页头 */
+header{background:var(--ink);color:#f4f1e8;border-radius:18px;padding:28px 32px 24px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;
+  border:14px solid rgba(15,123,108,.35);box-shadow:0 0 0 22px rgba(201,120,26,.12)}
+header .kick{font:600 12px var(--mono);letter-spacing:.2em;color:#8fd3c6}
+header h1{margin:6px 0 4px;font-size:34px}
+header .sub{color:#c9c3b3;margin:0 0 14px}
+header .src{font-size:14px;color:#c9c3b3}
+.timer{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0 6px;position:relative;z-index:1}
+.timer div{background:#111820;border:1px solid #2e3a46;border-radius:10px;padding:8px 14px;min-width:130px}
+.timer b{display:block;font:700 26px var(--mono);color:#7fe0cf}
+.timer span{font-size:12px;color:#9aa3ad}
+
+a.cl,a.pl{font-family:var(--mono);font-size:12.5px;text-decoration:none;padding:1px 7px;border-radius:999px;white-space:nowrap;vertical-align:1px}
+a.cl{color:#0b5a4f;background:var(--teal-l);border:1px solid #8fcfc2}
+a.cl:hover{background:#c0e6dd}
+a.pl{color:#7a4810;background:var(--amber-l);border:1px solid #e8c48f}
+a.pl:hover{background:#f6dfba}
+header a.pl{background:#3a2c16;color:#f3c98a;border-color:#6b5124}
+header a.cl{background:#123b35;color:#9fe3d6;border-color:#2b6b60}
+
+.note{font-size:14px;color:var(--mute);border-left:3px solid var(--rule);padding:2px 12px;margin:12px 0}
+.ans{margin:16px 0;padding:12px 16px;border-radius:10px;background:#fff1e3;border:1px solid #f2c08f;border-left:5px solid #e07a1f}
+.ans>b:first-child{color:#a4520c}
+
+ol.qs{background:var(--card);border:1px dashed var(--teal);border-radius:12px;padding:16px 20px 16px 44px}
+ol.qs li{margin:4px 0}
+ol.qs a{font-size:13px;margin-left:6px}
+
+table{border-collapse:collapse;width:100%;margin:12px 0;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#ebe5d4;font-weight:600}
+td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+
+/* 任务时长条形图（对数刻度） */
+.hz{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:16px 18px}
+.hz .row{display:grid;grid-template-columns:120px 1fr 96px;align-items:center;gap:10px;margin:7px 0}
+.hz .bar{height:16px;border-radius:3px;background:repeating-linear-gradient(90deg,#9aa3ad 0 6px,#b7bec6 6px 8px)}
+.hz .row.me .bar{background:repeating-linear-gradient(90deg,var(--teal) 0 6px,#2a9d8b 6px 8px)}
+.hz .t{font:600 14px var(--mono);text-align:right}
+.hz .axis{display:grid;grid-template-columns:120px 1fr 96px;gap:10px;font:11px var(--mono);color:var(--mute)}
+.hz .axis div:nth-child(2){position:relative}
+
+.chain{font-family:var(--mono);font-size:14px;background:#1c232e;color:#e7e2d4;border-radius:10px;padding:14px 16px;overflow-x:auto;white-space:pre}
+.chain i{color:#7fe0cf;font-style:normal}
+
+/* 架构图 */
+.dgwrap{overflow-x:auto;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:10px;
+  width:min(1124px,calc(100vw - 24px));position:relative;left:50%;transform:translateX(-50%)}
+.dg{position:relative;width:1100px;height:700px;margin:0 auto}
+.dg svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dg svg path{fill:none;stroke:#7d8792;stroke-width:1.6}
+.dg svg path.hot{stroke:var(--teal);stroke-width:2.2}
+.dg svg path.adv{stroke:var(--amber);stroke-width:2;stroke-dasharray:6 4}
+.nd{position:absolute;background:#fff;border:1.5px solid #9aa3ad;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;box-shadow:0 2px 0 rgba(0,0,0,.06)}
+.nd .nt{font-weight:700;font-family:var(--serif);font-size:15px;margin-bottom:2px}
+.nd.core{border-color:var(--teal);background:#f1faf7}
+.nd.gen{border-color:var(--teal);border-width:2px}
+.nd.val{border-color:var(--amber);background:#fff8ee}
+.nd.io{background:#f7f5ef}
+.nd a.cl,.nd a.pl{font-size:11px;padding:0 6px;display:inline-block;margin:2px 2px 0 0}
+.wl{position:absolute;font:11px var(--mono);color:var(--mute);background:var(--card);padding:0 4px}
+.wl.a{color:var(--amber)}
+
+ol.quiz>li{margin:14px 0;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 14px}
+ol.quiz p{margin:0 0 6px}
+details summary{cursor:pointer;color:var(--teal);font-size:14px}
+details>div{margin-top:8px;padding:8px 12px;background:#f1faf7;border-radius:8px}
+
+.kb-tools{z-index:50}
+body.editing .dg .nd{outline:1px dashed var(--amber)}
+</style>
+</head>
+<body>
+<div id="doc">
+
+<header>
+  <div class="kick">PHYSICAL INTELLIGENCE · 2026-12-16</div>
+  <h1>π1：把动作当成第一种语言来预训练</h1>
+  <p class="sub">技能 π0.7 已经会了。π1 要解决的是：照着一段很长、很具体的指令，一口气干完几分钟到半小时的活。</p>
+  <div class="timer">
+    <div><b>6m53s</b><span>物理任务时长（π1）</span></div>
+    <div><b>39s</b><span>π0.7（8 个月前）</span></div>
+    <div><b>8B</b><span>理解主干参数量</span></div>
+    <div><b>300+</b><span>评测指令 · 600+ 小时</span></div>
+  </div>
+  <p class="src">出处 <a class="pl" href="https://www.pi.website/blog/pi1">官方博客</a>
+     <a class="pl" href="https://www.pi.website/download/pi1.pdf">论文 PDF</a>
+     · 代码：π1 没有开源。架构图里的代码芯片都指向 π0 的开源实现 openpi（固定 commit 175f89c），只用来对照"π 家原来是怎么做的"，
+     例如 <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L340" data-path="src/openpi/models/gemma.py" data-line="340">gemma.py:340</a></p>
+</header>
+<p class="note">本页内容依据官方博客正文（2026-12-17 读取）。有三点博客没写，来自转述论文的 <a href="https://www.unite.ai/pi-1-puts-robot-actions-at-the-center-of-foundation-model-training/">Unite.AI 报道</a>，论文 PDF 当时被限流（HTTP 429），没能核对原文：主干从 Qwen3 8B 纯文本模型起步、视觉编码器从零训练、预训练数据含第一人称人类视频。页内用 ※ 标出。数据配比、各专家参数量、优势标签怎么二值化等细节，本页不猜。</p>
+
+<h2 id="s0"><span class="no">00</span>带着问题读</h2>
+<ol class="qs">
+  <li>π1 和 π0 / π0.5 / π0.7 最大的不同在哪？<a href="#a1">→ 答案</a></li>
+  <li>它由哪几块组成，每块干什么？<a href="#a2">→ 答案</a></li>
+  <li>运行时，一句长指令是怎么一步步变成关节角的？<a href="#a3">→ 答案</a></li>
+  <li>"物理任务时长 6 分 53 秒"是怎么量出来的？<a href="#a4">→ 答案</a></li>
+  <li>推理、强化学习、视频预测、自家主干，各自贡献多少？<a href="#a5">→ 答案</a></li>
+  <li>我能拿来用吗？那些 30 分钟的演示是开箱即用的吗？<a href="#a6">→ 答案</a></li>
+</ol>
+
+<h2 id="s1"><span class="no">01</span>要解决什么问题</h2>
+<p>以前的机器人模型擅长单个技能：抓起来、放进去、叠一件衣服。可是真要用起来，任务长这样：</p>
+<p class="note">"把黄色警示胶带和蓝色胶带平放进右边开着的高箱子，再把箱盖往下折好封箱。"<br>"按菜谱做一盘烤蔬菜。"<br>"做一根线束：XT60 母头，正极接一根 4 英寸红色 18 AWG 线，负极接一根 4 英寸黑色 18 AWG 线。"</p>
+<p>这类任务要同时做到三件事：听懂长指令、排出几十步的计划、每一步动作都要准。错一小步，后面就跟着错。所以 PI 不再只报"某个任务成功率多少"，而是改问：<b>这个模型能连续干多长的活</b>。</p>
+
+<h2 id="s2"><span class="no">02</span>动作原生预训练</h2>
+<p>π0 系列的做法是：先拿一个现成的图文模型（PaliGemma 之类），再在上面教它出动作。图文知识来自网络，动作知识是后来补上的。</p>
+<p>打个比方：这像一个成年后才学外语的人，脑子里先用母语想，再翻译成外语。π1 想做的是从小双语长大的孩子：看图、读字、做动作从一开始就一起学，动作本身就会影响它怎么看世界、怎么理解物体。PI 的原话是：动作本身就是一种知识来源。</p>
+<table>
+  <tr><th></th><th>π0 / π0.5 / π0.7</th><th>π1</th></tr>
+  <tr><td>起点</td><td>现成的图文模型（VLM）</td><td>Qwen3 8B 纯文本语言模型 + 从零训练的视觉编码器 ※</td></tr>
+  <tr><td>动作何时进来</td><td>图文模型训完以后再接上</td><td>预训练时就和图像、视频、文字一起训</td></tr>
+  <tr><td>预训练数据</td><td>网络图文 + 机器人数据</td><td>网络数据 + 第一人称人类视频 + 机器人数据 ※</td></tr>
+</table>
+<div class="ans" id="a1"><b>Q1 答</b>：最大的不同是训练顺序。π0 系列是"先有图文模型，再接动作"。π1 把动作当成和图像、视频、文字平级的一种输入输出，在预训练阶段就一起学，PI 叫它 action-native multi-modal pre-training（动作原生多模态预训练）。据报道 ※，它的主干只从一个纯文本的 Qwen3 8B 起步，视觉编码器从零训，所以"怎么看"也是和动作一起学出来的。</div>
+
+<h2 id="s3"><span class="no">03</span>三个专家</h2>
+<p>π1 是一个 Mixture of Transformers（多套权重的 Transformer，下面叫 MoT）。意思是：所有 token 在同一个注意力里互相看，但不同种类的 token 用不同的一套权重。π0 其实已经是这种结构，只有两套权重：图文主干一套，动作专家一套，见 openpi 的
+<a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L343" data-path="src/openpi/models/gemma.py" data-line="343">gemma.py:343</a>
+（<code>configs: Sequence[Config]  # list of configs, one for each expert</code>）。π1 变成三套：</p>
+<table>
+  <tr><th>专家</th><th>做什么</th><th>π 家以前有没有</th></tr>
+  <tr><td>理解主干（8B）</td><td>看图、读指令、写计划和推理文字</td><td>有，以前是现成 VLM</td></tr>
+  <tr><td>生成专家</td><td>用 flow matching 同时生成<b>连续动作</b>和<b>未来视频帧</b></td><td>以前只生成动作</td></tr>
+  <tr><td>价值专家</td><td>预测价值函数 V 和 Q 函数，给动作打分</td><td>π*0.6 有单独的价值模型，π1 把它并进同一个 MoT</td></tr>
+</table>
+<p>生成专家里的 flow matching 和 π0 是同一类方法：训练时把真动作和噪声混一下，让网络预测"从噪声指向真动作的方向"。π0 的写法在
+<a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L199" data-path="src/openpi/models/pi0.py" data-line="199">pi0.py:199</a>
+（<code>x_t = t·noise + (1−t)·actions</code>）到
+<a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L214" data-path="src/openpi/models/pi0.py" data-line="214">pi0.py:214</a>
+（预测速度和目标速度做均方误差）。π1 让同一个专家也去生成未来的画面。博客说，预测未来视频能给"什么时候碰到了、物体怎么动、任务进展到哪"提供很密的监督信号。这个思路和本库的 <a href="FastWAM-论文解读.html">FastWAM</a> 相近。</p>
+<p>价值专家给每段动作打一个"好不好"的分。训练时，这个分被转成"优势"标签贴在样本上，让模型分得清好示范和差示范；用的时候只要求它出"好"的动作。这是 <a href="pi0.6-论文解读.html">π*0.6 的 RECAP</a> 的新版本。提示里还能写质量和速度的元数据，这一点延续了 <a href="pi0.7-论文解读.html">π0.7</a>。</p>
+<div class="ans" id="a2"><b>Q2 答</b>：三块。① 理解主干（8B）：看、读、推理、写计划。② 生成专家：flow matching，同时出动作块和未来视频帧。③ 价值专家：出 V 和 Q，转成优势标签，让策略能从不完美的示范和机器人自己的尝试里学到"哪种做法更好"。三块在一个 MoT 里，共享注意力、各用各的权重。</div>
+
+<h2 id="s4"><span class="no">04</span>运行时：两层推理再出动作</h2>
+<p>π1 出动作之前先"想"，而且分两层想。下面是博客里封箱任务的真实输出（节选）：</p>
+<div class="chain"><i>指令</i>  把黄色警示胶带和蓝色胶带平放进右边的高箱子，再折箱盖封箱
+  ↓
+<i>任务层</i>  …黄色胶带已平放在箱内蓝色胶带上面。…所以下一步我要把箱盖往下折。
+  ↓
+<i>动作层</i>  …黄色胶带要离开工作台、朝箱口移动，并保持被夹住。左手应向上移动…夹爪保持闭合…
+  ↓
+<i>生成专家</i>  关节角 · 夹爪指令 · 底盘速度（一段动作块）</div>
+<table>
+  <tr><th>层</th><th>输入</th><th>输出</th><th>频率</th></tr>
+  <tr><td>任务层推理</td><td>指令 + 当前画面 + 已有计划和记忆</td><td>计划、每步进度、相关物体及其状态的文字记忆、下一个子目标</td><td>慢</td></tr>
+  <tr><td>动作层推理</td><td>子目标 + 当前画面</td><td>一句话描述接下来几秒怎么动</td><td>较快</td></tr>
+  <tr><td>动作生成</td><td>最新的推理文字 + 画面 + 状态</td><td>连续动作</td><td>最快，异步</td></tr>
+</table>
+<p>"异步"的意思是：动作生成不停下来等推理。推理在后台更新，动作每次用手头最新的那条推理结果。这样手不会因为"脑子在想"而卡住。</p>
+<div class="ans" id="a3"><b>Q3 答</b>：指令 → 任务层：维护计划、记住做过什么和物体现在的状态、选出下一个子目标（如"把铅笔放进抽屉"）→ 动作层：把子目标写成一句具体动作描述（如"右手前伸去抓铅笔"）→ 生成专家：按这句话出关节角、夹爪和底盘速度。三层频率不同，动作生成异步读取最新推理结果。去掉推理以后，长任务每小时完成数从 9.8 降到 6.5（见 <a href="#s6">消融</a>）。</div>
+
+<h2 id="s5"><span class="no">05</span>"能连续干多久"怎么量</h2>
+<p>做法借自 METR 的 Time Horizon 研究。METR 量的是 AI 代理能做完多长的软件任务，PI 换成了机器人任务。</p>
+<ol>
+  <li><b>出题</b>：程序化生成 300 多条指令，放在 8 个训练时没去过的杂乱场景里，物品是专门新买的，只用于评测。</li>
+  <li><b>定时长</b>：每个任务的时长 = 熟练遥操作员用同一台机器人做完它要多久。不是机器人自己花的时间。</li>
+  <li><b>打分</b>：每次运行按步骤标注做成了哪些，任务进度 = 做成的步数 ÷ 总步数，100% 就是全做完。</li>
+  <li><b>拟合</b>：对每个模型，把"任务进度"画成"任务时长"的函数，拟合一条曲线。</li>
+  <li><b>取点</b>：曲线降到 50% 进度时对应的时长，就是这个模型的"物理任务时长"。</li>
+</ol>
+<p>小例子：假设某模型在 1 分钟的任务上平均做完 80% 的步骤，3 分钟的做完 60%，8 分钟的做完 45%。拟合后 50% 大约落在 6 分钟左右，它的任务时长就约是 6 分钟。</p>
+<div class="hz" aria-label="各模型物理任务时长，对数刻度">
+  <div class="row"><span>π0.5</span><div><div class="bar" style="width:30.1%"></div></div><span class="t">8 s</span></div>
+  <div class="row"><span>Fable 5.2</span><div><div class="bar" style="width:43.4%"></div></div><span class="t">20 s</span></div>
+  <div class="row"><span>GPT-6.2 Astra</span><div><div class="bar" style="width:50.2%"></div></div><span class="t">32 s</span></div>
+  <div class="row"><span>π0.7</span><div><div class="bar" style="width:53.0%"></div></div><span class="t">39 s</span></div>
+  <div class="row me"><span><b>π1</b></span><div><div class="bar" style="width:87.2%"></div></div><span class="t">6m53s</span></div>
+  <div class="axis"><div></div><div style="position:relative;height:14px"><span style="position:absolute;left:0">1 s</span><span style="position:absolute;left:33.3%">10 s</span><span style="position:absolute;left:59.3%">1 min</span><span style="position:absolute;left:92.6%">10 min</span></div><div></div></div>
+</div>
+<p class="note">条长按对数刻度画（1 秒到约 17 分钟）。Astra 和 Fable 是通用大模型，博客说它们指令听得很懂，但需要精细、灵巧的步骤做不好，错误在长任务里越滚越大；它们推理慢，单次运行比 π1 长约 5 倍，但这个指标只看进度，不看实际用时。</p>
+<p>数据泄漏怎么办？PI 承认数据集太大，没法保证每条评测指令都没见过。事后按时长把任务分成四段，查训练集里有没有意思相近的指令：</p>
+<table>
+  <tr><th>任务时长段</th><td class="n">8–30 s</td><td class="n">30–60 s</td><td class="n">1–2.5 min</td><td class="n">2.5–32 min</td></tr>
+  <tr><th>训练集里有相近指令的比例</th><td class="n">49%</td><td class="n">21%</td><td class="n">3%</td><td class="n">0%</td></tr>
+</table>
+<div class="ans" id="a4"><b>Q4 答</b>：时长按"熟练遥操作员做完要多久"算；进度按"做成几成步骤"算；把进度对时长拟合成曲线，取 50% 进度对应的时长。共 300 多条指令、1 万多次运行、600 多小时。最长那段任务（2.5–32 分钟）在训练集里一条相近指令都没有，而它们对 6m53s 这个结果影响最大。</div>
+
+<h2 id="s6"><span class="no">06</span>消融：每块到底值多少</h2>
+<p>PI 把各部件分别拿掉，再跑同一套评测。"每小时完成数"同时考虑做没做成、做得快不快、出错多不多。</p>
+<table>
+  <tr><th>版本</th><th>长任务 · 每小时完成</th><th>长任务 · 进度</th><th>短任务 · 每小时完成</th><th>短任务 · 进度</th></tr>
+  <tr><td>主干换成现成的 Qwen3-VL</td><td class="n">3.4</td><td class="n">58.8%</td><td class="n">36.4</td><td class="n">73.2%</td></tr>
+  <tr><td>去掉推理</td><td class="n">6.5</td><td class="n">71.3%</td><td class="n">41.7</td><td class="n">78.3%</td></tr>
+  <tr><td>去掉 RL（优势条件）</td><td class="n">—</td><td class="n">—</td><td class="n">44.8</td><td class="n">79.2%</td></tr>
+  <tr><td>去掉视频联合训练</td><td class="n">—</td><td class="n">—</td><td class="n">44.0</td><td class="n">76.2%</td></tr>
+  <tr><td><b>完整 π1</b></td><td class="n"><b>9.8</b></td><td class="n"><b>78.7%</b></td><td class="n"><b>49.9</b></td><td class="n"><b>83.4%</b></td></tr>
+</table>
+<p class="note">数字从博客的柱状图读出。"—"表示博客只在短任务上做了这项消融。换主干那一行，其余部件（推理、RL、视频）都保留，只换掉起点模型，代表"常规 VLA 配方 + π1 的其他部件"。</p>
+<div class="ans" id="a5"><b>Q5 答</b>：自家的动作原生主干贡献最大：换成 Qwen3-VL，长任务每小时完成数从 9.8 掉到 3.4（约三分之一）。推理第二：去掉后长任务 9.8 → 6.5。RL 和视频联合训练只在短灵巧任务上测了，分别让每小时完成数从 44.8 和 44.0 升到 49.9。</div>
+
+<h2 id="s7"><span class="no">07</span>长任务演示和换机器人</h2>
+<h3>演示任务</h3>
+<table>
+  <tr><th>任务</th><th>难点</th><th>训练数据</th></tr>
+  <tr><td>调意式咖啡磨豆机</td><td>读磨豆机读数，按目标萃取时间微调刻度，反复萃取、清洗手柄</td><td rowspan="3">在目标环境里额外采了这些流程的数据</td></tr>
+  <tr><td>配套件包</td><td>按数量装扳手、螺丝、钻头、水平仪、垫片，用秤核对数量，封袋；连续跑了约 5 小时</td></tr>
+  <tr><td>做线束</td><td>量线、剪线、剥线、焊到接头上，用尺子、剪线钳、剥线钳、烙铁</td></tr>
+  <tr><td>收纳买回的菜</td><td>开关抽屉、柜门、冰箱，按指令放好</td><td rowspan="3">补采了技能数据（叠衣、切菜等）；测试用的房子、物品、指令都没见过</td></tr>
+  <tr><td>按新菜谱做烤蔬菜</td><td>去掉不能吃的部分、切片、拆包装、拌调料、进烤箱</td></tr>
+  <tr><td>叠衣收纳</td><td>叠好每件，按指令放进对应抽屉，分清干净和脏衣服</td></tr>
+</table>
+<h3>没见过的机器人</h3>
+<p>π1 没有专门为换机器人训练。仿真里试了 8 种新机器人（FANUC、Flexiv 的单臂和双臂、Kinova Gen3、Rethink Sawyer、UFactory Lite 6、Dexmate Vega-1P）。真机试了两台：手臂结构完全不同的移动操作机器人 Dexmate Vega-1P，以及更重更长的工业臂 FANUC CRX-30iA，任务进度都超过 90%。带推理的版本换机器人时明显更好。PI 自己也说，复杂任务的零样本换机器人仍然很难。</p>
+<div class="ans" id="a6"><b>Q6 答</b>：不开源权重，只通过 PI 的 API beta 给合作方用，openpi 里不会有。那些长演示也不是开箱即用：前三个工作流在目标环境采了专门数据，家务任务补采了技能数据，但测试的房子、物品和指令是新的，模型要自己把技能重新串起来。300 条指令的评测才是"不针对任务训练"的成绩。</div>
+
+<h2 id="s-dg"><span class="no">08</span>架构图</h2>
+<p class="note">右下角「✎ 编辑」可改字，⌘/Ctrl+S 保存回本文件。绿色芯片指向 π0 的开源对照代码（π1 本身无代码）；橙色芯片指向 π1 博客或论文。</p>
+<div class="dgwrap">
+<div class="dg" id="main-diagram">
+  <svg class="wires" viewBox="0 0 1100 700" aria-hidden="true">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7d8792" stroke="none"/></marker>
+    <marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#0f7b6c" stroke="none"/></marker>
+    <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c9781a" stroke="none"/></marker></defs>
+    <path d="M250,90 C420,90 520,140 600,200" marker-end="url(#ar)"/>
+    <path d="M250,300 L300,300" marker-end="url(#ar)"/>
+    <path d="M500,300 L560,300" marker-end="url(#ar)"/>
+    <path class="hot" d="M800,250 C830,200 830,130 860,110" marker-end="url(#arh)"/>
+    <path class="hot" d="M970,144 L970,250" marker-end="url(#arh)"/>
+    <path class="hot" d="M970,354 C970,420 860,440 800,500" marker-end="url(#arh)"/>
+    <path d="M680,344 L680,470" marker-end="url(#ar)"/>
+    <path d="M600,344 C560,400 460,420 420,470" marker-end="url(#ar)"/>
+    <path class="adv" d="M500,560 L560,560" marker-end="url(#ara)"/>
+    <path class="adv" d="M135,594 C150,680 620,690 680,616" marker-end="url(#ara)"/>
+    <path class="hot" d="M800,580 L860,580" marker-end="url(#arh)"/>
+  </svg>
+
+  <div class="nd io" style="left:20px;top:20px;width:230px">
+    <div class="nt">预训练数据</div>
+    网络图文 · 第一人称人类视频 ※ · 机器人动作数据，一起训（动作原生）
+    <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：数据来源</a>
+  </div>
+  <div class="nd io" style="left:20px;top:240px;width:230px">
+    <div class="nt">观测输入</div>
+    多相机图像 · 本体状态 · 用户长指令
+    <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L106" data-path="src/openpi/models/pi0.py" data-line="106">π0 对照 pi0.py:106</a>
+  </div>
+  <div class="nd" style="left:300px;top:250px;width:200px">
+    <div class="nt">视觉编码器</div>
+    从零训练，不用现成 VLM 的视觉塔 ※
+    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文（无代码）</a>
+  </div>
+  <div class="nd core" style="left:560px;top:200px;width:240px">
+    <div class="nt">理解主干 · 8B</div>
+    起点是 Qwen3 8B 纯文本模型 ※。看图、读指令、写推理文字。MoT 第 1 套权重。
+    <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L340" data-path="src/openpi/models/gemma.py" data-line="340">π0 的 MoT gemma.py:340</a>
+    <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L343" data-path="src/openpi/models/gemma.py" data-line="343">每专家一套 :343</a>
+  </div>
+  <div class="nd core" style="left:860px;top:40px;width:220px">
+    <div class="nt">任务层推理（慢）</div>
+    计划 · 每步进度 · 物体状态的文字记忆 · 下一个子目标
+    <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：封箱示例</a>
+  </div>
+  <div class="nd core" style="left:860px;top:250px;width:220px">
+    <div class="nt">动作层推理（较快）</div>
+    一句话写清接下来几秒：哪只手往哪动、夹爪开还是合
+    <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：两层推理</a>
+  </div>
+  <div class="nd val" style="left:300px;top:470px;width:200px">
+    <div class="nt">价值专家</div>
+    预测 V 和 Q → 优势标签。MoT 第 3 套权重。
+    <br><a class="pl" href="https://www.pi.website/download/pi1.pdf">论文（无代码）</a>
+  </div>
+  <div class="nd gen" style="left:560px;top:470px;width:240px">
+    <div class="nt">生成专家 · flow matching</div>
+    同时生成动作块和未来视频帧。以优势标签、推理文字为条件。MoT 第 2 套权重。
+    <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L199" data-path="src/openpi/models/pi0.py" data-line="199">π0 加噪 pi0.py:199</a>
+    <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L214" data-path="src/openpi/models/pi0.py" data-line="214">损失 :214</a>
+    <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L161" data-path="src/openpi/models/pi0.py" data-line="161">时间嵌入 :161</a>
+    <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L271" data-path="src/openpi/models/pi0.py" data-line="271">去噪一步 :271</a>
+  </div>
+  <div class="nd io" style="left:20px;top:490px;width:230px">
+    <div class="nt">提示元数据</div>
+    质量 · 速度标签；用的时候固定要"好"的优势
+    <br><a class="pl" href="https://www.pi.website/blog/pi1">博客：元数据</a>
+  </div>
+  <div class="nd io" style="left:860px;top:510px;width:220px">
+    <div class="nt">执行（异步）</div>
+    关节角 · 夹爪 · 底盘速度；不等推理，用最新那条推理结果
+    <br><a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/pi0.py#L278" data-path="src/openpi/models/pi0.py" data-line="278">π0 采样 pi0.py:278</a>
+  </div>
+
+  <span class="wl" style="left:420px;top:100px">一起预训练</span>
+  <span class="wl" style="left:830px;top:205px">选子目标</span>
+  <span class="wl" style="left:880px;top:440px">动作描述</span>
+  <span class="wl" style="left:690px;top:400px">共享注意力</span>
+  <span class="wl a" style="left:505px;top:536px">优势</span>
+  <span class="wl a" style="left:360px;top:652px">质量 · 速度条件</span>
+</div>
+</div>
+
+<h2 id="s-quiz"><span class="no">09</span>读完做几道题</h2>
+<ol class="quiz">
+  <li><p>π1 的主干起点是什么？为什么说它和 π0.5 的起点不同？</p><details><summary>看答案</summary><div>Qwen3 8B 纯文本模型 + 从零训练的视觉编码器（※ 据报道）。π0.5 从现成的图文模型起步，看图的能力是先学好的；π1 的视觉是和动作一起学的。<a href="#a1">回到正文</a></div></details></li>
+  <li><p>π0 已经是 MoT 了吗？π1 多了什么？</p><details><summary>看答案</summary><div>是。π0 有两套权重（图文主干 + 动作专家），见 <a class="cl" href="https://github.com/Physical-Intelligence/openpi/blob/175f89c31d1b2631a8ff3b678768f17489c5ead4/src/openpi/models/gemma.py#L343" data-path="src/openpi/models/gemma.py" data-line="343">gemma.py:343</a>。π1 有三套，多了价值专家，而且生成专家还要出未来视频。<a href="#s3">回到正文</a></div></details></li>
+  <li><p>"物理任务时长"里的"时长"是谁花的时间？</p><details><summary>看答案</summary><div>熟练遥操作员用同一台机器人做完这个任务的时间，不是被测模型的用时。所以推理慢的 Astra 运行时间长 5 倍，也不影响它的时长分数。<a href="#a4">回到正文</a></div></details></li>
+  <li><p>某模型在一组任务上的进度曲线，在 2 分钟处是 50%。它的任务时长是多少？如果它在 30 秒任务上进度是 90%，结论会变吗？</p><details><summary>看答案</summary><div>约 2 分钟。不变：时长只取曲线过 50% 的那个点，短任务做得好只会影响曲线形状。<a href="#s5">回到正文</a></div></details></li>
+  <li><p>为什么最长那段任务"0% 在训练集里有相近指令"很重要？</p><details><summary>看答案</summary><div>50% 那个点主要由长任务决定。长任务全是新指令，说明 6m53s 不是靠背过训练题得来的。<a href="#a4">回到正文</a></div></details></li>
+  <li><p>消融里哪一项让长任务掉得最多？掉了多少？</p><details><summary>看答案</summary><div>把主干换成现成的 Qwen3-VL：每小时完成数 9.8 → 3.4，进度 78.7% → 58.8%。<a href="#a5">回到正文</a></div></details></li>
+  <li><p>动作生成为什么要和推理异步？</p><details><summary>看答案</summary><div>推理写文字慢。要是每次都等它写完再动，手就会一顿一顿的。异步时动作一直在出，每次用最新的推理文字当条件。<a href="#s4">回到正文</a></div></details></li>
+  <li><p>价值专家的输出最后怎么影响动作？和哪一篇的方法一脉相承？</p><details><summary>看答案</summary><div>V/Q 预测转成优势标签，作为生成专家的条件；用的时候固定要"好"的标签。这是 π*0.6 RECAP 的新版本，见 <a href="pi0.6-论文解读.html">π0.6 页面</a>。<a href="#a2">回到正文</a></div></details></li>
+</ol>
+
+</div><!-- /doc -->
+<script src="assets/kb-editor.js" data-repo="Physical-Intelligence/openpi" data-commit="175f89c31d1b2631a8ff3b678768f17489c5ead4" data-db="pi1-paper"></script>
+<script src="nav.js"></script>
+</body>
+</html>
